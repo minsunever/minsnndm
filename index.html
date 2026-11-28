@@ -1,0 +1,2445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>중2 시험 도우미</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    :root {
+      --font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    }
+    html, body, button, input, select, textarea {
+      font-family: var(--font-sans);
+      letter-spacing: -0.015em;
+    }
+    body {
+      background-color: #ffffff;
+      color: #1f1f1f;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      font-feature-settings: "ss01", "cv01";
+    }
+    .chat-prose {
+      font-size: 15px;
+      line-height: 1.72;
+      color: #1f1f1f;
+      font-weight: 400;
+    }
+    .chat-scroll::-webkit-scrollbar { width: 6px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .cloze-hidden {
+      background-color: #1e293b;
+      color: transparent;
+      border-radius: 4px;
+      padding: 0 5px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+    .cloze-hidden.revealed {
+      background-color: #fef3c7;
+      color: #92400e;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-enter { animation: fadeSlideUp 0.22s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-semibold text-sm shrink-0">
+          ✦
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-semibold text-slate-900 truncate">중2 시험 도우미</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Mode Tabs -->
+        <nav class="flex items-center bg-slate-100 p-1 rounded-xl shrink-0" aria-label="주요 메뉴">
+          <button type="button" data-tab="chat" class="tab-btn px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm">
+            💬 질문하기
+          </button>
+          <button type="button" data-tab="solver" class="tab-btn px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+            🧮 자동풀이
+          </button>
+          <button type="button" data-tab="dict" class="tab-btn px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+            📚 개념사전
+          </button>
+        </nav>
+        <button type="button" id="btn-open-api-modal" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition flex items-center gap-1 shrink-0">
+          <span id="api-status-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+          <span id="api-status-label">AI 연결</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-4 flex flex-col">
+
+    <!-- ===================== VIEW 1: CHAT TUTOR ===================== -->
+    <section id="view-chat" class="flex-1 flex flex-col gap-3">
+      <!-- Subject Filter Bar -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="chat-subject-bar">
+        <button type="button" data-subj="전체" class="subj-pill px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition bg-indigo-600 text-white">전체 6과목</button>
+        <button type="button" data-subj="국어" class="subj-pill px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">국어</button>
+        <button type="button" data-subj="사회" class="subj-pill px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">사회</button>
+        <button type="button" data-subj="수학" class="subj-pill px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">수학</button>
+        <button type="button" data-subj="과학" class="subj-pill px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">과학</button>
+        <button type="button" data-subj="영어" class="subj-pill px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">영어</button>
+        <button type="button" data-subj="역사" class="subj-pill px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">역사</button>
+        <div class="flex-1"></div>
+        <button type="button" id="btn-clear-chat" class="px-2.5 py-1.5 rounded-full text-xs font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50 shrink-0 transition">
+          대화 초기화
+        </button>
+      </div>
+
+      <!-- Chat Window -->
+      <div class="flex-1 bg-white border border-slate-200/80 rounded-3xl flex flex-col overflow-hidden min-h-[480px] max-h-[74vh]">
+        <div id="chat-messages" class="flex-1 overflow-y-auto chat-scroll px-4 sm:px-6 py-5 space-y-6">
+          <!-- Messages rendered dynamically -->
+        </div>
+
+        <!-- Suggested Quick Questions -->
+        <div class="px-4 py-2 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="quick-prompts">
+          <!-- Rendered dynamically by subject -->
+        </div>
+
+        <!-- Image Attachment Preview -->
+        <div id="img-preview-bar" class="hidden px-4 pt-2 bg-white flex items-center gap-2">
+          <div class="relative inline-flex items-center gap-2 bg-slate-100 border border-slate-200 rounded-xl p-1.5 pr-3">
+            <img id="img-preview-thumb" src="" alt="첨부된 문제 사진" class="w-10 h-10 object-cover rounded-lg" />
+            <span class="text-xs text-slate-600 font-medium">문제 사진 첨부됨</span>
+            <button type="button" id="btn-remove-img" class="text-xs text-slate-400 hover:text-rose-600 font-bold ml-1" aria-label="사진 제거">✕</button>
+          </div>
+        </div>
+
+        <!-- Chat Input Form -->
+        <form id="chat-form" class="p-3 sm:p-4 bg-white flex items-center gap-2">
+          <input id="chat-img-input" type="file" accept="image/*" class="hidden" />
+          <button type="button" id="btn-attach-img" title="문제 사진 첨부 (AI 연결 시)" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition shrink-0 text-base">
+            📷
+          </button>
+          <input
+            id="chat-input"
+            type="text"
+            autocomplete="off"
+            placeholder="무엇이든 물어보세요 (문제 사진 첨부도 가능해요)"
+            class="flex-1 px-4 py-3 text-[15px] bg-slate-100/80 border border-slate-200/80 rounded-full focus:outline-none focus:ring-2 focus:ring-slate-300 focus:bg-white transition placeholder:text-slate-400"
+          />
+          <button type="submit" id="btn-send-chat" class="w-11 h-11 bg-slate-900 hover:bg-slate-800 active:scale-[0.97] text-white text-sm font-semibold rounded-full transition shrink-0 flex items-center justify-center" aria-label="전송">
+            ↑
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================== VIEW 2: AUTO SOLVER ===================== -->
+    <section id="view-solver" class="hidden flex-1 space-y-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">수학 · 과학 시험범위 자동 풀이 계산기</h2>
+            <p class="text-xs text-slate-500">숫자를 입력하면 시험에 꼭 나오는 공식과 단계별 풀이 과정을 바로 보여줍니다.</p>
+          </div>
+        </div>
+
+        <!-- Solver Selector Pills -->
+        <div class="flex flex-wrap gap-1.5 mb-4" id="solver-tabs">
+          <button type="button" data-solver="pythagoras" class="solver-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">피타고라스</button>
+          <button type="button" data-solver="centers" class="solver-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">외심·내심 각도</button>
+          <button type="button" data-solver="similarity" class="solver-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">닮음비·넓이·부피비</button>
+          <button type="button" data-solver="probability" class="solver-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">경우의 수·확률</button>
+          <button type="button" data-solver="ohm" class="solver-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">옴의 법칙·직병렬</button>
+          <button type="button" data-solver="star" class="solver-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">연주시차·별의 등급</button>
+          <button type="button" data-solver="nutrient" class="solver-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">영양소 열량·검출</button>
+        </div>
+
+        <!-- Active Solver Container -->
+        <div id="solver-body" class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== VIEW 3: CONCEPT DICTIONARY ===================== -->
+    <section id="view-dict" class="hidden flex-1 space-y-3">
+      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="dict-search"
+            type="text"
+            placeholder="단원명, 개념, 용어 검색 (예: 영해, 피동, 외심, 쓸개즙, 몽골, 관계대명사...)"
+            class="flex-1 px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+          />
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-toggle-bookmarks" class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-amber-50 hover:border-amber-300 transition shrink-0">
+              ⭐ 내 암기노트 (<span id="bookmark-count">0</span>)
+            </button>
+            <button type="button" id="btn-toggle-cloze" class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 transition shrink-0">
+              🙈 핵심어 가리기
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="dict-subject-bar">
+          <button type="button" data-dsubj="전체" class="dsubj-pill px-3 py-1 rounded-full text-xs font-semibold shrink-0 bg-indigo-600 text-white">전체</button>
+          <button type="button" data-dsubj="국어" class="dsubj-pill px-3 py-1 rounded-full text-xs font-semibold shrink-0 bg-slate-100 text-slate-700">국어</button>
+          <button type="button" data-dsubj="사회" class="dsubj-pill px-3 py-1 rounded-full text-xs font-semibold shrink-0 bg-slate-100 text-slate-700">사회</button>
+          <button type="button" data-dsubj="수학" class="dsubj-pill px-3 py-1 rounded-full text-xs font-semibold shrink-0 bg-slate-100 text-slate-700">수학</button>
+          <button type="button" data-dsubj="과학" class="dsubj-pill px-3 py-1 rounded-full text-xs font-semibold shrink-0 bg-slate-100 text-slate-700">과학</button>
+          <button type="button" data-dsubj="영어" class="dsubj-pill px-3 py-1 rounded-full text-xs font-semibold shrink-0 bg-slate-100 text-slate-700">영어</button>
+          <button type="button" data-dsubj="역사" class="dsubj-pill px-3 py-1 rounded-full text-xs font-semibold shrink-0 bg-slate-100 text-slate-700">역사</button>
+        </div>
+      </div>
+
+      <div class="text-xs text-slate-500 px-1 flex items-center justify-between">
+        <span id="dict-count-label">총 0개 개념</span>
+        <span>카드를 눌러 암기노트에 저장하거나 질문창에서 이어서 물어볼 수 있어요.</span>
+      </div>
+
+      <div id="dict-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 pb-6">
+        <!-- Concept cards rendered dynamically -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Gemini API Settings Modal -->
+  <div id="api-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Gemini AI 연결 설정</h2>
+        <button type="button" id="btn-close-api-modal" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs text-slate-600 space-y-1.5 leading-relaxed">
+        <p class="font-semibold text-slate-800">무료 Gemini API 키 발급 방법 (30초)</p>
+        <ol class="list-decimal list-inside space-y-1">
+          <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-indigo-600 underline font-semibold">Google AI Studio</a>에 구글 계정으로 로그인</li>
+          <li><strong>Create API key</strong> 버튼을 눌러 키 생성 후 복사</li>
+          <li>아래 입력창에 붙여넣고 <strong>저장 및 연결</strong> 클릭</li>
+        </ol>
+        <p class="text-[11px] text-slate-500 pt-0.5">※ 키는 내 브라우저에만 안전하게 저장되며 코드나 GitHub에 노출되지 않아요.</p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="api-key-input" class="block text-xs font-semibold text-slate-700 mb-1">Gemini API 키</label>
+          <div class="flex gap-1.5">
+            <input id="api-key-input" type="password" placeholder="AIzaSy..." class="flex-1 px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+            <button type="button" id="btn-toggle-key-vis" class="px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">보기</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="api-model-select" class="block text-xs font-semibold text-slate-700 mb-1">AI 모델 선택</label>
+          <select id="api-model-select" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+            <option value="auto">자동 선택 (추천 · 내 키에서 되는 최신 모델)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (최신 추천 모델)</option>
+            <option value="gemini-flash-latest">gemini-flash-latest (항상 최신 Flash)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash (기존 사용자용)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="api-test-msg" class="hidden text-xs px-3 py-2 rounded-xl"></div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" id="btn-delete-api-key" class="px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition">키 삭제</button>
+        <div class="flex gap-2">
+          <button type="button" id="btn-cancel-api" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">닫기</button>
+          <button type="button" id="btn-save-api-key" class="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition">저장 및 연결</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    // =========================================================================
+    // 1. EXAM SCOPE KNOWLEDGE BASE (중2 6과목 시험범위 완전 정밀 데이터베이스)
+    // =========================================================================
+    const SUBJECT_META = {
+      '국어': { badge: 'bg-rose-100 text-rose-700 border-rose-200', dot: 'bg-rose-500', quick: ['나무의 꿈 화자와 표현 특징', '복합양식 자료 글쓰기 주의점', '높임 표현 3가지 구분', '이중 피동 예시와 피동 표현', '직접 인용 간접 인용 차이'] },
+      '사회': { badge: 'bg-amber-100 text-amber-800 border-amber-200', dot: 'bg-amber-500', quick: ['기본권 5가지와 제한 조건', '삼권분립 국회 행정부 법원', '우리나라 영해 12해리 3해리', '동해안과 서해안 지형 차이', '수도권 과밀화 해결 방안', '남동 임해 공업 지역 특징'] },
+      '수학': { badge: 'bg-blue-100 text-blue-700 border-blue-200', dot: 'bg-blue-500', quick: ['외심과 내심 차이 정리', '피타고라스 5 12 빗변', '닮음비 2:3 넓이비 부피비', '평행사변형이 되는 조건 5가지', '무게중심 성질 2:1', '여사건 적어도 확률 공식'] },
+      '과학': { badge: 'bg-emerald-100 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500', quick: ['광합성 장소 재료 생성물', '영양소 검출 시약 색 변화', '쓸개즙 소화효소 여부', '전압 12V 저항 4옴 전류', '직렬 연결과 병렬 연결 차이', '연주시차 0.2초 별의 거리', '겉보기 등급 2 절대 등급 5'] },
+      '영어': { badge: 'bg-violet-100 text-violet-700 border-violet-200', dot: 'bg-violet-500', quick: ['Lesson 5 The City as a Canvas 핵심', 'Lesson 6 The Greatest Love for All', 'Lesson 7 Let\'s Enjoy Festivals 핵심', 'Lesson 8 p.148~149 문법 포인트', '관계대명사 주격 목적격 구분', '현재완료 4가지 용법'] },
+      '역사': { badge: 'bg-orange-100 text-orange-800 border-orange-200', dot: 'bg-orange-500', quick: ['밀라노 칙령과 크리스트교 공인', '이슬람교 헤지라와 5행', '카노사의 굴욕과 봉건제', '십자군 전쟁의 결과와 영향', '몽골 제국 역참제와 동서 교류', '명나라 정화의 항해와 청나라', '재정 군사 국가란 무엇인가'] }
+    };
+
+    const KB = [
+      // ==================== 국어 ====================
+      {
+        id: 'kor-1', subject: '국어', unit: '2-1 1(1) 보는 이와 말하는 이: 나무의 꿈 (p.8~13)',
+        title: '시적 화자와 시인 · 《나무의 꿈》(손택수)',
+        keywords: ['나무의 꿈', '손택수', '시적 화자', '화자', '시인', '보는 이', '말하는 이', '의인법', '상징', '나이테', '뿌리'],
+        answer: '시의 **화자(말하는 이)**는 시 속에서 감정을 표현하고 이야기하는 가상의 존재로, 실제 작가인 **시인**과 구별됩니다. 손택수의 《나무의 꿈》은 나무를 의인화하여 뿌리를 깊이 내리고 하늘을 향해 뻗어가는 모습으로 **삶의 의지, 성장, 희망**을 노래하는 작품입니다.',
+        keyPoints: ['시적 화자는 시인이 설정한 대리인으로, 화자의 태도와 어조가 시의 분위기를 결정합니다.', '《나무의 꿈》에서는 나무의 생태적 특징을 인간의 삶과 연결해 표현(의인법·상징)합니다.', '화자가 대상을 바라보는 시선(따뜻함·경외감·희망)을 파악하는 문제가 자주 출제됩니다.'],
+        trap: '시적 화자와 시인은 항상 같은 인물이라고 하면 오답! 시인이 자신과 다른 존재(어린이, 나무, 여성 등)를 화자로 설정할 수 있습니다.'
+      },
+      {
+        id: 'kor-2', subject: '국어', unit: '2-1 1(1) 보는 이와 말하는 이 (p.8~13)',
+        title: '소설의 서술자와 시점 4가지',
+        keywords: ['서술자', '시점', '1인칭 주인공', '1인칭 관찰자', '3인칭 관찰자', '전지적 작가', '나', '소설'],
+        answer: '소설에서 이야기를 전달하는 사람을 **서술자**라고 하며, 서술자의 위치와 태도에 따라 4가지 시점으로 나뉩니다.',
+        keyPoints: [
+          '1인칭 주인공 시점: 작품 속 "나"가 자신의 내면과 사건을 직접 서술 (친근감·신뢰감, 타인 내면 추측만 가능)',
+          '1인칭 관찰자 시점: 작품 속 주변 인물 "나"가 주인공을 관찰해 서술 (객관적 관찰 + 긴장감)',
+          '3인칭 관찰자 시점: 작품 밖 서술자가 인물의 겉모습·행동만 객관적으로 서술 (내면 심리 제시 X)',
+          '전지적 작가 시점: 작품 밖 서술자가 신처럼 모든 인물의 내면 심리와 과거·미래까지 모두 서술'
+        ],
+        trap: '작품에 "나"가 등장하더라도, "나"가 주인공이면 1인칭 주인공 시점, 다른 주인공을 지켜보면 1인칭 관찰자 시점입니다.'
+      },
+      {
+        id: 'kor-3', subject: '국어', unit: '2-2 1(2) 복합양식 자료를 활용하여 글 쓰기 (p.32~47)',
+        title: '복합양식 자료의 개념과 활용 원칙',
+        keywords: ['복합양식', '복합양식 자료', '매체', '글쓰기', '사진', '그래프', '영상', '출처', '저작권', '인포그래픽'],
+        answer: '**복합양식 자료**는 문자(글)뿐만 아니라 사진, 그림, 표, 그래프, 영상, 소리 등 **두 가지 이상의 양식**을 결합해 의미를 전달하는 자료입니다.',
+        keyPoints: [
+          '효과: 독자의 흥미와 집중도를 높이고, 복잡한 통계·정보를 직관적으로 이해하게 돕습니다.',
+          '자료 선정 기준: 글의 주제와 목적에 맞는지, 믿을 수 있는 출처(공신력)인지, 독자 수준에 알맞은지 점검합니다.',
+          '쓰기 윤리: 타인의 사진·도표·글을 사용할 때는 반드시 출처를 밝히고 저작권을 지켜야 합니다.'
+        ],
+        trap: '자료가 많고 화려할수록 좋은 글이 아닙니다. 글의 흐름과 무관한 자료를 넣으면 오히려 독자의 이해를 방해합니다.'
+      },
+      {
+        id: 'kor-4', subject: '국어', unit: '2-2 2(1) 세상을 담은 문학 (p.56~85)',
+        title: '문학 작품과 사회·문화적 배경',
+        keywords: ['세상을 담은 문학', '사회 문화적 배경', '역사적 배경', '문학', '현실 반영', '작품 해석', '시대'],
+        answer: '문학 작품은 작가가 살아간 **시대적·사회적·문화적 배경**을 반영합니다. 작품 속 배경을 알면 인물의 행동 동기, 갈등의 원인, 주제를 훨씬 깊이 이해할 수 있습니다.',
+        keyPoints: [
+          '같은 작품이라도 오늘날의 가치관과 당시 시대 상황을 함께 비교하며 감상해야 합니다.',
+          '작품 속 인물의 갈등은 개인의 성격뿐 아니라 당시 사회 구조·제도·역사적 사건에서 비롯되기도 합니다.',
+          '문학 작품을 통해 과거 사람들의 삶을 간접 체험하고 현재의 삶을 성찰할 수 있습니다.'
+        ],
+        trap: '문학 작품은 역사적 사실을 있는 그대로 기록한 역사서가 아니라, 작가가 상상력을 더해 재구성한 허구입니다.'
+      },
+      {
+        id: 'kor-5', subject: '국어', unit: '2-2 3(1) 상황에 맞게 문법 요소 활용하기 (p.110~127)',
+        title: '높임 표현 3가지 (주체 · 객체 · 상대 높임)',
+        keywords: ['높임', '높임 표현', '주체 높임', '객체 높임', '상대 높임', '시', '께서', '드리다', '모시다', '여쭙다', '간접 높임'],
+        answer: '높임 표현은 높이는 대상에 따라 **주체 높임(주어), 객체 높임(목적어·부사어), 상대 높임(듣는 이)**으로 나뉩니다.',
+        keyPoints: [
+          '주체 높임: 문장의 주어를 높임 → 조사 "께서", 선어말 어미 "-(으)시-", 특수 어휘(계시다, 주무시다, 잡수시다). 사물·신체를 높이는 간접 높임(할머니께서는 귀가 밝으시다)에는 특수 어휘 대신 "-(으)시-" 사용.',
+          '객체 높임: 목적어나 부사어를 높임 → 조사 "께", 특수 어휘(모시다, 드리다, 여쭙다, 뵙다).',
+          '상대 높임: 듣는 이를 높임 → 종결 어미로 실현. 격식체(하십시오·하오·하게·해라체)와 비격식체(해요·해체).'
+        ],
+        trap: '잘못된 사물 높임 주의! "커피 나오셨습니다", "할아버지께서 감기가 걸리셨다"처럼 불필요한 사물 주체 높임은 어색합니다. (간접 높임 "교장 선생님 말씀이 있으시겠습니다"는 올바름)'
+      },
+      {
+        id: 'kor-6', subject: '국어', unit: '2-2 3(1) 상황에 맞게 문법 요소 활용하기 (p.110~127)',
+        title: '시간 표현 (시제와 동작상)',
+        keywords: ['시간 표현', '시제', '과거', '현재', '미래', '동작상', '진행상', '완료상', '았', '었', '겠', '고 있다', '아 있다'],
+        answer: '시간 표현은 말하는 시점(발화시)과 사건이 일어난 시점(사건시)의 관계인 **시제**와, 동작의 진행·완료 양상을 나타내는 **동작상**으로 나뉩니다.',
+        keyPoints: [
+          '과거 시제(사건시 < 발화시): 선어말 어미 "-았/었-", "-더-", 관형사형 어미 "-(으)ㄴ/던", 시간 부사어(어제).',
+          '현재 시제(사건시 = 발화시): 동사 "-ㄴ/는-", 형용사·서술격 조사는 기본형, 관형사형 어미 "-는"(동사) / "-(으)ㄴ"(형용사).',
+          '미래 시제(발화시 < 사건시): "-겠-", "-(으)ㄹ 것이-", 관형사형 어미 "-(으)ㄹ". ("-겠-"은 추측·의지 의미도 가짐)',
+          '동작상: 진행상("-고 있다", "-아/어 가다") vs 완료상("-아/어 있다", "-아/어 버리다").'
+        ],
+        trap: '"그는 모자를 쓰고 있다"는 중의적입니다! 지금 쓰는 동작 중(진행상)일 수도 있고, 이미 써서 착용한 상태(완료상)일 수도 있습니다.'
+      },
+      {
+        id: 'kor-7', subject: '국어', unit: '2-2 3(1) 상황에 맞게 문법 요소 활용하기 (p.110~127)',
+        title: '피동 표현과 이중 피동 주의',
+        keywords: ['피동', '피동 표현', '능동', '이중 피동', '이 히 리 기', '어지다', '게 되다', '잊혀지다', '보여지다', '쓰여지다'],
+        answer: '**피동 표현**은 주어가 다른 주체에 의해 동작을 당함을 나타내는 표현입니다. 능동문의 목적어가 피동문의 주어가 되고, 능동문의 주어는 부사어(~에게/에 의해)가 됩니다.',
+        keyPoints: [
+          '파생적 피동(짧은 피동): 동사 어근 + 피동 접미사 "-이-, -히-, -리-, -기-" (예: 잡히다, 안기다, 풀리다) 또는 "-되다".',
+          '통사적 피동(긴 피동): 동사 + "-아/어지다", "-게 되다" (예: 밝혀지다, 알게 되다).',
+          '이중 피동(비문법적): 피동 접미사와 "-아/어지다"를 중복 사용한 표현 → 고쳐 써야 함! (잊혀지다→잊히다, 보여지다→보이다, 쓰여지다→쓰이다, 믿겨지다→믿기다).'
+        ],
+        trap: '사동 접미사(-이/히/리/기/우/구/추-)와 헷갈리지 마세요! "엄마가 아이에게 옷을 입혔다"는 남에게 시킨 사동이고, "도둑이 경찰에게 잡혔다"는 당한 피동입니다.'
+      },
+      {
+        id: 'kor-8', subject: '국어', unit: '2-2 3(1) 상황에 맞게 문법 요소 활용하기 (p.110~127)',
+        title: '인용 표현 (직접 인용 vs 간접 인용)',
+        keywords: ['인용', '인용 표현', '직접 인용', '간접 인용', '라고', '고', '큰따옴표'],
+        answer: '남의 말이나 글을 끌어다 쓰는 것을 **인용 표현**이라고 하며, 원래 말 그대로 옮기는 **직접 인용**과 말하는 이의 관점으로 바꾸는 **간접 인용**이 있습니다.',
+        keyPoints: [
+          '직접 인용: 큰따옴표(" ") + 조사 "라고" 사용 → 생생하고 현장감이 느껴짐. 예: 민수가 "내가 내일 갈게."라고 말했다.',
+          '간접 인용: 큰따옴표 없이 조사 "고" 사용 → 인칭·지시 표현·시간 표현·높임·종결 어미가 말하는 이 기준으로 바뀜. 예: 민수가 자기가 오늘 오겠다고 말했다.'
+        ],
+        trap: '직접 인용을 간접 인용으로 바꿀 때 "내일→오늘/다음 날", "나→자기/그", "해라/해요→평서형·의문형·명령형(-라고)·청유형(-자고)" 변화를 꼭 확인하세요!'
+      },
+
+      // ==================== 사회 ====================
+      {
+        id: 'soc-1', subject: '사회', unit: '1. 헌법과 국가기관 (p.10~23)',
+        title: '헌법의 의의와 기본권 5가지 · 기본권 제한',
+        keywords: ['헌법', '기본권', '자유권', '평등권', '참정권', '청구권', '사회권', '인간 존엄성', '기본권 제한', '공공복리', '질서유지', '국가안전보장'],
+        answer: '**헌법**은 한 나라의 최고법으로, 국민의 기본권을 보장하고 국가기관의 구성과 권한을 규정합니다.',
+        keyPoints: [
+          '5대 기본권: ① 자유권(국가 간섭 배제, 소극적·방어적 권리) ② 평등권(불합리한 차별 금지) ③ 참정권(선거권·공무담임권·국민투표권) ④ 청구권(재판청구권·청원권 등, 수단적 권리) ⑤ 사회권(인간다운 생활·교육·근로권, 적극적 권리).',
+          '기본권 제한(헌법 제37조 ②항): 국가 안전 보장, 질서 유지, 공공복리를 위해 필요한 경우에 한하여 **법률**로써 제한할 수 있음.',
+          '제한의 한계: 제한하더라도 자유와 권리의 **본질적인 내용**은 침해할 수 없습니다.'
+        ],
+        trap: '기본권은 "대통령령"이 아니라 국회가 만든 "법률"로만 제한할 수 있습니다!'
+      },
+      {
+        id: 'soc-2', subject: '사회', unit: '1. 헌법과 국가기관 (p.10~23)',
+        title: '삼권분립 (국회 · 행정부 · 법원)과 헌법재판소',
+        keywords: ['삼권분립', '국회', '행정부', '법원', '대통령', '헌법재판소', '입법권', '행정권', '사법권', '위헌법률심판', '헌법소원', '탄핵', '거부권', '3심제'],
+        answer: '국가 권력의 남용을 막고 국민 기본권을 지키기 위해 입법권(**국회**), 행정권(**행정부**), 사법권(**법원**)을 나누어 서로 견제와 균형을 이루는 원리가 **삼권분립**입니다.',
+        keyPoints: [
+          '국회(입법부): 법률 제정·개정, 예산안 심의·확정, 국정감사·조사, 탄핵소추 의결, 주요 공무원 임명 동의권.',
+          '행정부(대통령·국무총리·행정부 각부): 법률 집행, 정책 수립, 대통령의 법률안 거부권(국회 견제), 긴급명령권, 사면권.',
+          '법원(사법부): 재판을 통해 법을 해석·적용. 공정한 재판을 위해 사법권의 독립과 **3심제**(지방법원→고등법원→대법원) 운영.',
+          '헌법재판소: 위헌법률심판, 헌법소원심판(국민 기본권 침해 구제), 탄핵심판, 정당해산심판, 권한쟁의심판.'
+        ],
+        trap: '탄핵 **소추**(요구)는 국회가, 탄핵 **심판**(최종 결정)은 헌법재판소가 담당합니다!'
+      },
+      {
+        id: 'soc-3', subject: '사회', unit: '7(1) 우리나라의 영역과 위치 (p.106~113)',
+        title: '우리나라의 영역 (영토 · 영해 · 영공)과 배타적 경제 수역(EEZ)',
+        keywords: ['영역', '영토', '영해', '영공', '12해리', '3해리', '통상기선', '직선기선', '배타적 경제 수역', 'EEZ', '200해리', '독도', '대한해협'],
+        answer: '국가의 주권이 미치는 범위인 **영역**은 **영토, 영해, 영공**으로 구성됩니다.',
+        keyPoints: [
+          '영토: 한반도와 그 부속 도서(제주도, 울릉도, 독도 등 약 3,300여 개 섬).',
+          '영해: 기선으로부터 **12해리**까지. 동해안·제주도·울릉도·독도는 **통상기선**(최저 조위선), 섬이 많은 서해안·남해안은 **직선기선** 적용. 단, 일본과 가까운 **대한해협**은 **3해리** 적용.',
+          '영공: 영토와 영해의 수직 상공(대기권 범위).',
+          '배타적 경제 수역(EEZ): 영해 기선에서 **200해리** 중 영해를 제외한 수역. 어업·자원 개발·탐사 등 경제적 주권 행사 (다른 나라 선박·항공기 통항은 자유).'
+        ],
+        trap: 'EEZ는 영해와 달리 완전한 영역(주권 공간)이 아니라 경제적 권리만 인정되는 수역입니다. 또한 동해안·울릉도·독도·제주도는 직선기선이 아니라 통상기선입니다!'
+      },
+      {
+        id: 'soc-4', subject: '사회', unit: '7(1)~(2) 위치와 행정구역 (p.106~113)',
+        title: '우리나라의 위치와 행정구역',
+        keywords: ['수리적 위치', '지리적 위치', '관계적 위치', '위도', '경도', '표준경선', '행정구역', '특별시', '광역시', '특별자치시', '특별자치도'],
+        answer: '우리나라의 위치는 **수리적·지리적·관계적 위치**로 표현하며, 행정 효율을 위해 광역·기초 자치단체로 나뉩니다.',
+        keyPoints: [
+          '수리적 위치: 북위 33°~43°(중위도 냉·온대 기후, 사계절 뚜렷), 동경 124°~132°(표준경선은 동경 135°, 영국보다 9시간 빠름).',
+          '지리적 위치: 유라시아 대륙 동쪽 끝의 **반도국** → 대륙과 해양으로 진출하기 유리.',
+          '행정구역(광역자치단체): 서울특별시, 6개 광역시(부산·대구·인천·광주·대전·울산), 세종특별자치시, 6개 도(경기·충북·충남·전남·경북·경남), 3개 특별자치도(제주·강원·전북).'
+        ],
+        trap: '우리나라 표준시는 동경 127°가 아니라 동경 135°(UTC+9)를 기준으로 사용합니다.'
+      },
+      {
+        id: 'soc-5', subject: '사회', unit: '8(1) 우리나라 주요 지형의 특성과 매력 (p.122~131)',
+        title: '동고서저 지형 · 동해안 vs 서·남해안 · 화산/카르스트 지형',
+        keywords: ['동고서저', '지형', '동해안', '서해안', '남해안', '리아스', '갯벌', '석호', '해안단구', '화산', '제주도', '카르스트', '석회암', '돌리네', '주상절리'],
+        answer: '우리나라는 동쪽이 높고 서쪽이 낮은 **동고서저** 지형이며, 해안과 암석 특성에 따라 다양한 지형이 발달했습니다.',
+        keyPoints: [
+          '동해안: 해안선이 단조롭고 수심이 깊으며 조수간만의 차가 작음 → 모래사장(사빈), **석호**(경포호·화진포), **해안단구**(정동진) 발달.',
+          '서·남해안: 해안선이 복잡한 **리아스 해안**, 수심이 얕고 조수간만의 차가 큼 → **갯벌** 발달(양식업·염전·생태관광).',
+          '화산 지형: 제주도(한라산 순상화산, 오름, 만장굴 용암동굴, 주상절리), 울릉도(나리분지), 독도, 철원 용암대지.',
+          '카르스트 지형: 석회암이 빗물·지하수에 녹아 형성(강원 삼척·영월·정선, 충북 단양) → 석회 동굴(고수동굴·환선굴), 돌리네.'
+        ],
+        trap: '석회 동굴(카르스트 지형, 종유석·석순)과 용암 동굴(제주도 화산 지형, 만장굴)의 형성 원인을 혼동하지 마세요!'
+      },
+      {
+        id: 'soc-6', subject: '사회', unit: '8(2) 우리나라의 기후 특성과 기후 변화 (p.122~131)',
+        title: '우리나라의 계절풍 기후와 기후 변화',
+        keywords: ['기후', '계절풍', '여름', '겨울', '북서 계절풍', '남동 계절풍', '동서차', '남북차', '푄 현상', '기후 변화', '지구 온난화', '아열대화', '재배 한계선'],
+        answer: '우리나라는 중위도 대륙 동안에 위치해 **냉·온대 계절풍 기후**가 나타나며, 최근 지구 온난화로 아열대화가 진행 중입니다.',
+        keyPoints: [
+          '여름: 남동·남서 계절풍의 영향으로 **고온 다습**, 연 강수량의 50~60% 집중(장마·태풍).',
+          '겨울: 시베리아 기단의 북서 계절풍으로 **한랭 건조**, 삼한사온 현상.',
+          '겨울 기온 동서차: 같은 위도라도 **동해안이 서해안보다 따뜻함** (이유: 태백산맥이 찬 북서풍을 막고 푄 현상 발생 + 동해 난류 + 깊은 수심).',
+          '기후 변화 영향: 여름 길어지고 겨울 짧아짐, **농작물 재배 한계선 북상**(사과→강원, 감귤·한라봉→남부 내륙), 열대야·집중호우 증가.'
+        ],
+        trap: '기온의 연교차는 남부보다 북부가, 해안보다 내륙이 더 큽니다!'
+      },
+      {
+        id: 'soc-7', subject: '사회', unit: '9. 중부지역 (p.142~151)',
+        title: '중부지역 (수도권 · 강원 · 충청)과 수도권 공간 구조 변화',
+        keywords: ['중부지역', '수도권', '강원', '충청', '고랭지 농업', '시멘트', '세종', '과밀화', '신도시', '교외화', '도심 공동화', '혁신도시'],
+        answer: '**중부지역**은 수도권·강원지방·충청지방으로 이루어지며, 특히 수도권은 우리나라 인구와 경제 기능의 절반가량이 집중되어 있습니다.',
+        keyPoints: [
+          '강원지방: 산지 많아 **고랭지 농업**(여름철 배추·무), 남부 석회암 지대 **시멘트 공업**, 해안·산악 관광 발달.',
+          '충청지방: 국토의 중심, **세종특별자치시**(행정중심복합도시), 수도권과 가까워 첨단·제조업 및 교통 중심지로 급성장.',
+          '수도권 과밀화 문제: 주택 부족, 교통 혼잡, 환경 오염, 지역 격차 심화.',
+          '해결 노력: 수도권 내 **신도시 건설**과 광역 교통망 확충(→ 교외화 촉진), 지방 분산을 위한 **행정기관 세종시 이전·공공기관 혁신도시 이전**.'
+        ],
+        trap: '서울 도심의 지가가 높아져 주민들이 외곽 신도시로 빠져나가면서 밤에 도심이 비는 현상을 **도심 공동화 현상**이라고 합니다.'
+      },
+      {
+        id: 'soc-8', subject: '사회', unit: '10. 남부지역 (p.164~173)',
+        title: '남부지역과 영·호남 공업 지역 (남동 임해 공업 지역)',
+        keywords: ['남부지역', '영남', '호남', '제주', '남동 임해 공업 지역', '포항', '울산', '거제', '창원', '여수', '광양', '광주', '호남 평야'],
+        answer: '**남부지역**(영남·호남·제주)은 따뜻한 기후와 넓은 평야, 천혜의 항구 조건을 바탕으로 농업·관광·중화학 공업이 크게 발달했습니다.',
+        keyPoints: [
+          '남동 임해 공업 지역: 포항(제철), 울산(자동차·조선·석유화학), 창원(기계), 거제(조선), 여수·광양(석유화학·제철).',
+          '입지 이유: 원료를 해외에서 수입하고 완성 제품을 수출하기 유리한 **항구(해안)** 입지 → 적환지 지향성 중화학 공업 발달.',
+          '호남권: 김제·나주 평야 등 전통적 벼농사 중심지 + 광주(자동차·광산업), 여수(석유화학), 전주(탄소소재) 등 산업 다각화.',
+          '제주권: 화산 지형과 세계자연유산 기반의 국제 관광지·국제자유도시.'
+        ],
+        trap: '남동 임해 공업 지역이 해안에 자리 잡은 가장 큰 이유는 국내 원료가 풍부해서가 아니라 **해외 원료 수입과 제품 수출에 유리하기 때문**입니다.'
+      },
+
+      // ==================== 수학 ====================
+      {
+        id: 'math-1', subject: '수학', unit: 'IV. 삼각형과 사각형의 성질 (138p~186p)',
+        title: '이등변삼각형의 성질과 직각삼각형의 합동 조건',
+        keywords: ['이등변삼각형', '밑각', '꼭지각', '수직이등분', '직각삼각형', '합동', 'RHA', 'RHS'],
+        answer: '**이등변삼각형**은 두 변의 길이가 같은 삼각형이며, 직각삼각형은 일반 합동(SSS, SAS, ASA) 외에 **RHA, RHS** 합동 조건을 추가로 가집니다.',
+        keyPoints: [
+          '이등변삼각형 성질 ① 두 밑각의 크기가 같다. ② 꼭지각의 이등분선은 밑변을 수직이등분한다.',
+          'RHA 합동: 빗변의 길이(H)와 한 예각의 크기(A)가 각각 같은 두 직각삼각형 (R=직각).',
+          'RHS 합동: 빗변의 길이(H)와 다른 한 변의 길이(S)가 각각 같은 두 직각삼각형.'
+        ],
+        trap: '직각삼각형에서 빗변이 아닌 두 변의 길이가 같으면 RHS가 아니라 **SAS 합동**(두 변과 끼인 직각)입니다!'
+      },
+      {
+        id: 'math-2', subject: '수학', unit: 'IV. 삼각형과 사각형의 성질 (138p~186p)',
+        title: '삼각형의 외심(O) vs 내심(I) 완벽 비교',
+        keywords: ['외심', '내심', '수직이등분선', '각의 이등분선', '외접원', '내접원', '2A', '90', '넓이', '빗변의 중점'],
+        answer: '**외심(O)**은 세 변의 수직이등분선의 교점(외접원 중심)이고, **내심(I)**은 세 내각의 이등분선의 교점(내접원 중심)입니다.',
+        keyPoints: [
+          '거리 성질: 외심은 **세 꼭짓점**까지 거리 같음(OA=OB=OC=R) / 내심은 **세 변**까지 거리 같음(ID=IE=IF=r).',
+          '각도 공식: 외심 **∠BOC = 2∠A** / 내심 **∠BIC = 90° + ½∠A**.',
+          '위치: 예각삼각형 외심은 내부, **직각삼각형 외심은 빗변의 중점**, 둔각삼각형 외심은 외부. 내심은 항상 내부!',
+          '내심과 넓이: 삼각형 둘레가 a+b+c, 내접원 반지름이 r일 때 넓이 **S = ½ × r × (a + b + c)**.'
+        ],
+        trap: '직각삼각형의 외심은 빗변의 중점이므로, 빗변 길이가 10이면 외접원 반지름과 꼭짓점까지 거리는 모두 5입니다! (자동풀이 탭에서 각도를 바로 계산해 보세요.)'
+      },
+      {
+        id: 'math-3', subject: '수학', unit: 'IV. 삼각형과 사각형의 성질 (138p~186p)',
+        title: '평행사변형이 되는 조건 5가지와 여러 가지 사각형',
+        keywords: ['평행사변형', '조건 5가지', '직사각형', '마름모', '정사각형', '등변사다리꼴', '대각선', '사각형'],
+        answer: '**평행사변형**은 두 쌍의 대변이 각각 평행한 사각형이며, 아래 5가지 중 하나만 만족하면 평행사변형이 됩니다.',
+        keyPoints: [
+          '평행사변형 조건 5가지: ① 두 쌍의 대변이 각각 평행 ② 두 쌍의 대변의 길이가 각각 같음 ③ 두 쌍의 대각의 크기가 각각 같음 ④ 두 대각선이 서로 다른 것을 이등분 ⑤ **한 쌍의 대변이 평행하고 그 길이가 같음**.',
+          '직사각형: 네 내각이 모두 직각, 두 대각선의 길이가 같고 서로 이등분.',
+          '마름모: 네 변의 길이가 모두 같음, 두 대각선이 서로 수직이등분.',
+          '정사각형: 직사각형 + 마름모 성질 모두 가짐 (대각선 길이 같고 수직이등분).',
+          '등변사다리꼴: 아랫변 양 끝각이 같은 사다리꼴 (평행하지 않은 두 변 길이 같음, 두 대각선 길이 같음).'
+        ],
+        trap: '"한 쌍의 대변이 평행하고 **다른** 한 쌍의 대변의 길이가 같다"는 등변사다리꼴일 수도 있으므로 평행사변형 조건이 아닙니다!'
+      },
+      {
+        id: 'math-4', subject: '수학', unit: 'V. 도형의 닮음과 피타고라스 정리 (188p~228p)',
+        title: '도형의 닮음 · 닮음 조건 · 닮음비/넓이비/부피비',
+        keywords: ['닮음', '닮음비', '넓이비', '부피비', 'SSS', 'SAS', 'AA', '소 공식', '직각삼각형 닮음'],
+        answer: '한 도형을 일정한 비율로 확대·축소하여 다른 도형과 합동이 될 때 **닮음(∽)**이라 하며, 삼각형 닮음 조건은 **SSS, SAS, AA** 세 가지입니다.',
+        keyPoints: [
+          '비율 공식: 닮음비가 **m : n**이면 → 둘레의 비 **m : n**, 넓이의 비 **m² : n²**, 부피의 비 **m³ : n³**.',
+          '직각삼각형 닮음(소 공식): 직각 꼭짓점 C에서 빗변 AB에 수선 H를 내리면 → ① AC² = AH×AB ② BC² = BH×AB ③ CH² = AH×BH ④ AC×BC = AB×CH.'
+        ],
+        trap: '닮음비가 2:3일 때 넓이비는 2:3이 아니라 4:9, 부피비는 8:27입니다! 항상 제곱/세제곱을 잊지 마세요.'
+      },
+      {
+        id: 'math-5', subject: '수학', unit: 'V. 도형의 닮음과 피타고라스 정리 (188p~228p)',
+        title: '삼각형의 무게중심(G)과 중점연결정리',
+        keywords: ['무게중심', '중선', '2:1', '중점연결정리', '내각의 이등분선', '평행선'],
+        answer: '**무게중심(G)**은 삼각형의 세 **중선**(꼭짓점과 마주보는 변의 중점을 이은 선분)의 교점입니다.',
+        keyPoints: [
+          '길이 비: 무게중심은 각 중선을 꼭짓점으로부터 **2 : 1**로 나눕니다.',
+          '넓이 성질: 세 중선에 의해 나누어진 6개의 작은 삼각형의 넓이는 **모두 같습니다** (각각 전체의 1/6).',
+          '중점연결정리: 삼각형 두 변의 중점을 이은 선분은 나머지 변과 평행하고 길이는 그 변의 **½**입니다.',
+          '내각의 이등분선 정리: ∠A의 이등분선이 BC와 D에서 만나면 **AB : AC = BD : CD**.'
+        ],
+        trap: '무게중심은 "각의 이등분선(내심)"이나 "수직이등분선(외심)"이 아니라 **중선**의 교점입니다!'
+      },
+      {
+        id: 'math-6', subject: '수학', unit: 'V. 도형의 닮음과 피타고라스 정리 (188p~228p)',
+        title: '피타고라스 정리와 직각·예각·둔각 판별',
+        keywords: ['피타고라스', '피타고라스 정리', '빗변', '직각삼각형', '예각삼각형', '둔각삼각형', '피타고라스 수', '유클리드', '히포크라테스'],
+        answer: '직각삼각형에서 직각을 낀 두 변의 길이를 a, b, 빗변의 길이를 c라 하면 **a² + b² = c²**이 성립합니다.',
+        keyPoints: [
+          '자주 나오는 피타고라스 수: (3, 4, 5), (5, 12, 13), (6, 8, 10), (8, 15, 17), (7, 24, 25).',
+          '삼각형 종류 판별 (가장 긴 변 c): c² < a² + b² → **예각삼각형**, c² = a² + b² → **직각삼각형**, c² > a² + b² → **둔각삼각형**.',
+          '히포크라테스의 초승달: 직각삼각형 각 변을 지름으로 하는 반원에서, 두 초승달 모양 넓이의 합 = **직각삼각형의 넓이(½ab)**.'
+        ],
+        trap: '예각·둔각 판별 전에는 반드시 삼각형의 성립 조건(**가장 긴 변 c < a + b**)을 먼저 만족하는지 확인하세요!'
+      },
+      {
+        id: 'math-7', subject: '수학', unit: 'VI. 확률 (230p~258p)',
+        title: '경우의 수 (합의 법칙 · 곱의 법칙 · 대표 뽑기)와 확률',
+        keywords: ['확률', '경우의 수', '합의 법칙', '곱의 법칙', '대표 뽑기', '일렬로 세우기', '여사건', '적어도', '복원', '비복원'],
+        answer: '어떤 사건 A가 일어날 **확률 p = (사건 A가 일어나는 경우의 수) ÷ (모든 경우의 수)**이며, 항상 **0 ≤ p ≤ 1**입니다.',
+        keyPoints: [
+          '합의 법칙("또는", 동시 X): m + n / 곱의 법칙("그리고·동시에·연이어"): m × n.',
+          '대표 뽑기(n명 중 2명): 자격 다름(반장·부반장) = **n(n-1)** / 자격 같음(대표 2명) = **n(n-1) ÷ 2**.',
+          '여사건 확률: 사건 A가 일어나지 않을 확률 = **1 - p**. 문제에 **"적어도 ~"**가 나오면 **1 - (모두 반대인 확률)**로 푸는 것이 훨씬 쉽습니다.',
+          '공 꺼내기: 다시 넣으면(복원) 전체 개수 유지, 다시 넣지 않으면(비복원) 두 번째 뽑을 때 분모가 1 줄어듭니다.'
+        ],
+        trap: '"자격이 같은 대표 3명"을 뽑을 때는 n(n-1)(n-2)를 3이 아니라 **3×2×1 = 6**으로 나누어야 합니다!'
+      },
+
+      // ==================== 과학 ====================
+      {
+        id: 'sci-1', subject: '과학', unit: 'V. 식물과 에너지 (p.172~197)',
+        title: '광합성 · 증산 작용 · 식물의 호흡',
+        keywords: ['광합성', '엽록체', '포도당', '녹말', '설탕', '체관', '물관', '증산 작용', '기공', '공변세포', '식물 호흡', 'BTB'],
+        answer: '**광합성**은 식물 세포의 **엽록체**에서 빛에너지를 이용해 **물 + 이산화탄소 → 포도당 + 산소**를 만드는 과정입니다.',
+        keyPoints: [
+          '양분 저장·이동: 광합성으로 만든 **포도당**은 낮에 잎에 **녹말**(아이오딘 반응 청람색)로 저장되었다가, 밤에 물에 잘 녹는 **설탕**으로 바뀌어 **체관**을 통해 이동합니다.',
+          '광합성 영향 요인: 빛의 세기·이산화탄소 농도는 높을수록 증가하다가 일정 수준에서 유지. **온도**는 약 35~40℃까지 증가하다가 그 이상이면 효소 변성으로 급감!',
+          '증산 작용: 잎의 **기공**(공변세포가 개폐 조절)으로 물이 수증기 형태로 빠져나감 → 물 상승의 원동력, 식물체 체온 조절, 수분량 조절.',
+          '식물의 호흡: **낮과 밤 항상** 일어남 (포도당 + 산소 → 물 + 이산화탄소 + 에너지). 낮에는 광합성량 > 호흡량(이산화탄소 흡수·산소 방출), 밤에는 호흡만 진행(산소 흡수·이산화탄소 방출).'
+        ],
+        trap: 'BTB 용액 색 변화: 이산화탄소 많음(산성)=**노란색**, 중성=**초록색**, 이산화탄소 적음(염기성)=**파란색**! (광합성이 활발하면 CO₂가 줄어 파란색으로 변함)'
+      },
+      {
+        id: 'sci-2', subject: '과학', unit: 'VI. 동물과 에너지 (p.200~239)',
+        title: '영양소 열량과 4대 검출 반응',
+        keywords: ['영양소', '탄수화물', '단백질', '지방', '열량', '검출', '아이오딘', '베네딕트', '뷰렛', '수단', '청람색', '황적색', '보라색', '선홍색'],
+        answer: '3대 주영양소는 에너지원으로 쓰이며(탄수화물 **4kcal/g**, 단백질 **4kcal/g**, 지방 **9kcal/g**), 각 영양소는 고유한 시약으로 검출합니다.',
+        keyPoints: [
+          '녹말: **아이오딘-아이오딘화칼륨 용액** → **청람색**',
+          '포도당(엿당): **베네딕트 용액 + 가열** → **황적색**',
+          '단백질: **뷰렛 용액**(5% 수산화나트륨 + 1% 황산구리) → **보라색**',
+          '지방: **수단 III 용액** → **선홍색**'
+        ],
+        trap: '4가지 검출 반응 중 **베네딕트 반응(포도당)**만 반드시 **가열**해야 색이 변합니다!'
+      },
+      {
+        id: 'sci-3', subject: '과학', unit: 'VI. 동물과 에너지 (p.200~239)',
+        title: '소화 효소 · 쓸개즙 · 소장 융털의 양분 흡수',
+        keywords: ['소화', '아밀레이스', '펩신', '염산', '쓸개즙', '이자액', '트립신', '라이페이스', '융털', '모세혈관', '암죽관'],
+        answer: '음식물은 소화 효소에 의해 작게 분해된 뒤 소장 벽의 **융털**로 흡수됩니다.',
+        keyPoints: [
+          '입: 침 속 **아밀레이스**가 녹말 → 엿당 분해.',
+          '위: 위액의 **펩신**(단백질 분해) + **염산**(펩신 작용 돕고 살균).',
+          '쓸개즙: 간에서 생성, 쓸개에 저장, 십이지장으로 분비. **소화 효소는 없지만** 지방을 작은 알갱이로 쪼개(유화) 라이페이스의 소화를 돕습니다.',
+          '이자액: 3대 영양소 모두 분해 — 아밀레이스(녹말), 트립신(단백질), 라이페이스(지방→지방산+모노글리세리드).',
+          '소장 융털 흡수: **모세혈관**(수용성: 포도당·아미노산·무기염류·수용성 바이타민) vs **암죽관**(지용성: 지방산·모노글리세리드·지용성 바이타민).'
+        ],
+        trap: '쓸개즙은 **간**에서 만들어지며, **소화 효소가 들어 있지 않다**는 점이 단골 출제 포인트입니다!'
+      },
+      {
+        id: 'sci-4', subject: '과학', unit: 'VI. 동물과 에너지 (p.200~239)',
+        title: '순환계 (심장 · 혈관 · 혈액 · 온몸/폐순환)',
+        keywords: ['순환', '심장', '심방', '심실', '판막', '동맥', '정맥', '모세혈관', '적혈구', '백혈구', '혈소판', '혈장', '온몸 순환', '폐순환', '동맥혈', '정맥혈'],
+        answer: '심장(2심방 2심실)의 펌프 작용으로 혈액이 온몸과 폐를 돌며 산소와 영양소를 운반합니다.',
+        keyPoints: [
+          '심장과 판막: 혈액이 거꾸로 흐르지 않도록 **심방-심실 사이, 심실-동맥 사이, 정맥**에 **판막**이 있습니다.',
+          '혈액 순환: **온몸 순환**(좌심실→대동맥→온몸 모세혈관→대정맥→우심방) / **폐순환**(우심실→폐동맥→폐 모세혈관→폐정맥→좌심방).',
+          '혈액 성분: **적혈구**(산소 운반, 핵 없음), **백혈구**(식균 작용, 핵 있음), **혈소판**(혈액 응고, 핵 없음), **혈장**(양분·노폐물·이산화탄소 운반).'
+        ],
+        trap: '동맥혈(산소 많음)은 대동맥과 **폐정맥**에, 정맥혈(산소 적음)은 대정맥과 **폐동맥**에 흐릅니다! 혈관 이름과 혈액 종류를 구분하세요.'
+      },
+      {
+        id: 'sci-4b', subject: '과학', unit: 'VI. 동물과 에너지 (p.200~239)',
+        title: '호흡계 (호흡 운동 · 들숨과 날숨 · 폐포 기체 교환)',
+        keywords: ['호흡', '호흡계', '들숨', '날숨', '갈비뼈', '횡격막', '흉강', '폐포', '기관지', '기체 교환', '확산', '세포 호흡'],
+        answer: '폐에는 근육이 없어 **갈비뼈와 횡격막의 상하 운동**으로 흉강 부피와 압력을 변화시켜 숨을 쉽니다.',
+        keyPoints: [
+          '들숨(숨 들이마실 때): 갈비뼈 **올라감** + 횡격막 **내려감** → 흉강 부피 **커짐** → 폐 내부 압력 **낮아짐** → 공기가 폐로 들어옴.',
+          '날숨(숨 내쉴 때): 갈비뼈 **내려감** + 횡격막 **올라감** → 흉강 부피 **작아짐** → 폐 내부 압력 **높아짐** → 공기가 밖으로 나감.',
+          '기체 교환: 폐포와 모세혈관 사이에서 농도 차에 의한 **확산**으로 산소는 혈액으로, 이산화탄소는 폐포로 이동합니다.'
+        ],
+        trap: '폐가 스스로 부풀어서 공기가 들어오는 게 아니라, **갈비뼈와 횡격막이 움직여 흉강 압력이 변하기 때문**에 공기가 이동합니다!'
+      },
+      {
+        id: 'sci-4c', subject: '과학', unit: 'VI. 동물과 에너지 (p.200~239)',
+        title: '배설계 (콩팥 · 네프론의 3가지 구조와 오줌 생성 과정)',
+        keywords: ['배설', '배설계', '콩팥', '네프론', '사구체', '보먼주머니', '세뇨관', '오줌', '여과', '재흡수', '분비', '암모니아', '요소', '방광', '오줌관', '콩팥 깔때기'],
+        answer: '콩팥에서 오줌이 만들어지는 기본 단위인 **네프론**은 **사구체, 보먼주머니, 세뇨관**의 세 가지 구조로 이루어져 있습니다.',
+        keyPoints: [
+          '네프론 3가지 구조: ① **사구체**(모세혈관이 실타래처럼 뭉친 곳) ② **보먼주머니**(사구체를 둘러싼 주머니) ③ **세뇨관**(보먼주머니에 연결된 가느다란 관).',
+          '오줌 생성 3단계: **여과**(사구체→보먼주머니, 크기가 작은 물·요소·포도당·아미노산·무기염류 이동; 단백질·혈구는 여과 X) → **재흡수**(세뇨관→모세혈관, **포도당·아미노산 100% 재흡수**) → **분비**(모세혈관→세뇨관, 남은 노폐물 이동).',
+          '노폐물 처리: 단백질이 분해되어 생긴 독성 강한 **암모니아**는 **간**에서 독성이 약한 **요소**로 전환된 뒤 콩팥을 통해 오줌으로 배설됩니다.'
+        ],
+        trap: '정상인의 오줌에는 **포도당과 단백질이 검출되지 않습니다**! (단백질은 크기가 커서 여과 안 되고, 포도당은 여과되지만 세뇨관에서 100% 재흡수됨)'
+      },
+      {
+        id: 'sci-5', subject: '과학', unit: 'VII. 전기와 자기 (p.240~255, p.261~277)',
+        title: '마찰 전기 · 정전기 유도 · 검전기',
+        keywords: ['마찰 전기', '정전기 유도', '검전기', '전자', '대전열', '대전체', '인력', '척력'],
+        answer: '전기 현상은 원자핵은 움직이지 않고 **자유 전자(-)**가 이동하기 때문에 일어납니다.',
+        keyPoints: [
+          '마찰 전기: 서로 다른 두 물체를 문지를 때 전자를 잃은 쪽은 (+), 전자를 얻은 쪽은 (-)로 대전.',
+          '정전기 유도: 대전체를 도체에 가까이 대면 가까운 쪽은 반대 전하, 먼 쪽은 같은 전하가 유도됨.',
+          '검전기: 금속판에 대전체를 가까이 대면 금속박이 벌어짐 → 물체의 대전 여부, 대전된 전하의 양, 전하의 종류를 알 수 있음.'
+        ],
+        trap: '(+)전하(원자핵)가 이동해서 대전된다고 하면 무조건 오답! 항상 **전자(-)**만 이동합니다.'
+      },
+      {
+        id: 'sci-6', subject: '과학', unit: 'VII. 전기와 자기 (p.240~255, p.261~277)',
+        title: '옴의 법칙(V=IR)과 저항의 직렬 · 병렬 연결',
+        keywords: ['옴의 법칙', '전압', '전류', '저항', '직렬', '병렬', 'V=IR', '합성 저항', '멀티탭'],
+        answer: '**옴의 법칙**에 따라 전류의 세기(I)는 전압(V)에 비례하고 저항(R)에 반비례합니다 (**V = I × R**).',
+        keyPoints: [
+          '전류 방향: (+)극 → (-)극 / 전자 이동 방향: (-)극 → (+)극 (서로 반대!).',
+          '직렬 연결: 전류(I) 일정, 전압(V)은 저항에 비례해 분배, 전체 저항 **R = R₁ + R₂** (연결할수록 저항 커짐).',
+          '병렬 연결: 전압(V) 일정, 전류(I)는 저항에 반비례해 분배, 전체 저항 **1/R = 1/R₁ + 1/R₂** (연결할수록 전체 저항 작아짐 → 가정용 멀티탭 과부하 주의!).'
+        ],
+        trap: '가정의 전기 기구(멀티탭)는 모두 **병렬 연결**입니다. 기구를 많이 꽂으면 전체 저항이 작아져 전체 전류가 커지므로 화재 위험이 생깁니다!'
+      },
+      {
+        id: 'sci-7', subject: '과학', unit: 'VII. 전기와 자기 (p.240~255, p.261~277)',
+        title: '전류에 의한 자기장과 자기장 속 전류가 받는 힘 (전동기)',
+        keywords: ['자기장', '오른손 법칙', '오른나사', '코일', '전자석', '전동기', '힘의 방향', '나침반'],
+        answer: '도선에 전류가 흐르면 주위에 **자기장**이 생기며, 자기장 속에 놓인 도선에 전류가 흐르면 **힘**을 받습니다(전동기의 원리).',
+        keyPoints: [
+          '직선 도선 자기장: 오른손 엄지 = 전류 방향, 네 손가락 감아쥐는 방향 = 자기장(나침반 N극이 가리키는) 방향.',
+          '코일(솔레노이드): 네 손가락 = 코일에 흐르는 전류 방향, 엄지 = 코일 내부 자기장(N극) 방향.',
+          '자기장 속 도선이 받는 힘: 오른손 **엄지 = 전류**, **네 손가락 = 자기장(N→S)**, **손바닥 = 힘의 방향**. 전류나 자기장 중 하나만 반대로 바꾸면 힘의 방향도 반대가 됨.'
+        ],
+        trap: '전류 방향과 자기장 방향을 **동시에** 둘 다 반대로 바꾸면 힘의 방향은 **원래와 같습니다**!'
+      },
+      {
+        id: 'sci-8', subject: '과학', unit: 'VIII. 별과 우주 (p.278~315)',
+        title: '연주시차 · 별의 거리(pc) · 겉보기 등급 vs 절대 등급',
+        keywords: ['연주시차', '파섹', 'pc', '광년', '겉보기 등급', '절대 등급', '밝기', '2.5배', '100배', '10pc', '표면 온도', '별의 색'],
+        answer: '별까지의 거리는 **연주시차(p)**로 구하며(**d(pc) = 1 / p(")**), 별의 밝기는 등급 숫자가 **작을수록 밝습니다**.',
+        keyPoints: [
+          '연주시차와 거리: 1pc ≈ 3.26광년. 연주시차가 작을수록 먼 별! (100pc 이내의 가까운 별만 측정 가능)',
+          '등급과 밝기: **1등급 차 = 약 2.5배**, **5등급 차 = 100배** 밝기 차이.',
+          '겉보기 등급(m) vs 절대 등급(M, 10pc 거리 기준): **m - M < 0**이면 10pc보다 **가까움**, **m - M = 0**이면 **10pc**, **m - M > 0**이면 10pc보다 **멈**.',
+          '별의 색과 표면 온도: 파란색(고온) → 청백색 → 흰색 → 황백색 → 노란색(태양 약 6000K) → 주황색 → 붉은색(저온).'
+        ],
+        trap: '등급 숫자가 클수록 밝은 게 아니라 **작을수록(심지어 음수일수록) 훨씬 밝은 별**입니다! (-1등급이 1등급보다 약 6.3배 밝음)'
+      },
+      {
+        id: 'sci-9', subject: '과학', unit: 'VIII. 별과 우주 (p.278~315)',
+        title: '우리은하 · 성단 · 성운 · 빅뱅 우주 팽창',
+        keywords: ['우리은하', '막대나선은하', '은하수', '성단', '산개성단', '구상성단', '성운', '방출성운', '반사성운', '암흑성운', '우주 팽창', '빅뱅', '허블'],
+        answer: '태양계가 속한 **우리은하**는 지름 약 10만 광년의 **막대나선은하**이며, 태양계는 은하 중심에서 약 3만 광년(8.5kpc) 떨어진 나선팔에 있습니다.',
+        keyPoints: [
+          '산개성단: 수십~수만 개의 **파란 젊은 별**이 엉성하게 모임 (주로 나선팔 위치).',
+          '구상성단: 수만~수십만 개의 **붉은 늙은 별**이 공 모양으로 빽빽하게 모임 (은하핵·헤일로 위치).',
+          '성운: 방출성운(스스로 붉게 빛남), 반사성운(주변 별빛 반사해 파랗게 보임), 암흑성운(뒤쪽 별빛을 가려 어둡게 보임, 예: 말머리성운).',
+          '우주 팽창(빅뱅 우주론): 모든 은하가 서로 멀어지고 있으며, **멀리 있는 은하일수록 더 빠르게 멀어짐** (특정 중심 없이 공간 자체가 팽창).'
+        ],
+        trap: '우리은하가 우주의 중심이라서 다른 은하들이 멀어지는 게 아닙니다! 풍선 표면의 점들처럼 어느 은하에서 봐도 다른 은하가 멀어집니다.'
+      },
+
+      // ==================== 영어 ====================
+      {
+        id: 'eng-1', subject: '영어', unit: 'Lesson 5. The City as a Canvas (p.82~95)',
+        title: 'Lesson 5. The City as a Canvas 핵심 정리',
+        keywords: ['Lesson 5', '5과', 'The City as a Canvas', '벽화', 'mural', 'canvas', '도시', '의사소통', '문법'],
+        answer: '**Lesson 5 (The City as a Canvas)**는 낡고 어두웠던 마을이 벽화(mural)와 예술 작품을 통해 생동감 넘치는 공간으로 다시 살아나는 이야기를 다룹니다.',
+        keyPoints: [
+          '핵심 주제: 공공 미술(public art)과 벽화 마을을 통한 도시 재생 및 공동체의 변화.',
+          '내신 빈출 문법 포인트 체크: 동아(윤정미) 중2 2학기 핵심 어법인 **수동태(be + p.p.)**, **5형식 동사(make/keep/find + O + 형용사)**, **관계대명사**, **현재완료** 등을 본문 문장 속에서 정확히 구분해야 합니다.',
+          '학습지 대비: 본문 속 주요 동사의 시제·태(능동 vs 수동) 전환과 핵심 숙어(turn A into B, be full of, look like 등)를 꼭 확인하세요.'
+        ],
+        trap: '사물이 주어일 때 "벽화가 그려졌다(was painted)"처럼 수동태(be + p.p.)를 써야 하는데 능동태로 쓰는 실수가 가장 많습니다!'
+      },
+      {
+        id: 'eng-2', subject: '영어', unit: 'Lesson 6. The Greatest Love for All (p.100~113)',
+        title: 'Lesson 6. The Greatest Love for All 핵심 정리',
+        keywords: ['Lesson 6', '6과', 'The Greatest Love for All', '외국인', '봉사', '사랑', '최상급', '기부'],
+        answer: '**Lesson 6 (The Greatest Love for All)**은 한국을 깊이 사랑하고 어려운 이웃을 위해 헌신한 외국인의 삶과 나눔의 가치를 다룹니다.',
+        keyPoints: [
+          '핵심 주제: 국경을 넘어선 사랑, 봉사, 헌신의 가치와 인물의 업적 흐름(시간순 내용 일치 문제 빈출).',
+          '어법 체크: **최상급 표현(the + -est / the most ~)**, **to부정사의 용법(명사·형용사·부사적 용법)**, **지각동사/사역동사 + 목적어 + 동사원형** 구조를 학습지와 함께 복습하세요.',
+          '내용 일치: 인물의 행적 순서와 세부 사실(언제, 어디서, 무엇을 도왔는지)을 정확히 정리해 두세요.'
+        ],
+        trap: '내용 일치 문제에서 인물의 행동 순서를 뒤바꾸거나, 부정어(not/never)를 슬쩍 넣는 함정에 주의하세요!'
+      },
+      {
+        id: 'eng-3', subject: '영어', unit: 'Lesson 7. Let\'s Enjoy Festivals (p.118~131)',
+        title: 'Lesson 7. Let\'s Enjoy Festivals 핵심 정리',
+        keywords: ['Lesson 7', '7과', 'Let\'s Enjoy Festivals', '축제', 'festival', '계절', '봄 여름 가을 겨울', '세계 축제'],
+        answer: '**Lesson 7 (Let\'s Enjoy Festivals)**은 봄·여름·가을·겨울 사계절에 걸쳐 세계 각지에서 열리는 다채로운 축제의 특징과 유래를 소개합니다.',
+        keyPoints: [
+          '핵심 주제: 계절별 세계 축제의 개최 시기, 장소, 대표 활동, 유래 비교.',
+          '어법 체크: **접속사(if, when, because, although 등)**, **분사(현재분사 -ing 능동/진행 vs 과거분사 -ed 수동/완료)**, **관계대명사** 구문을 본문 예문과 연결해 암기하세요.',
+          '서술형 대비: 축제별 특징을 영어로 비교·설명하는 문장과 감탄문/제안 표현(Let\'s ~, Why don\'t we ~, How about -ing?)을 익혀두세요.'
+        ],
+        trap: '감정 분사 주의! 축제가 신나게 만드는 것이면 **exciting**, 사람이 신남을 느끼면 **excited**를 써야 합니다.'
+      },
+      {
+        id: 'eng-4', subject: '영어', unit: 'Lesson 8. Time Travel (p.148~149 문법 파트만 포함)',
+        title: 'Lesson 8. Time Travel — p.148~149 문법 파트 전용 정리',
+        keywords: ['Lesson 8', '8과', 'Time Travel', '148', '149', '문법', '듣기 제외', '단어 제외', '본문 제외'],
+        answer: '시험범위 안내에 따라 **Lesson 8은 듣기·단어·본문이 모두 제외되고, 교과서 p.148~149 문법 파트와 학습지만 출제**됩니다!',
+        keyPoints: [
+          '집중 공략: p.148~149에 제시된 두 가지 핵심 문법 규칙의 **형태 변화, 어순, 예문 영작, 오류 고치기**만 집중적으로 연습하면 됩니다.',
+          '중2 2학기 말 필수 고빈출 문법(관계대명사·현재완료·수동태·간접의문문·to부정사·so ~ that 등) 중 교과서 p.148~149에 수록된 공식과 예외 사항을 학습지 예문 그대로 암기하세요.'
+        ],
+        trap: 'Lesson 8 본문이나 단어 암기에 시간을 쓰지 마세요! 시험범위표에 "*듣기, 단어, 본문 제외"가 명시되어 있습니다.'
+      },
+      {
+        id: 'eng-5', subject: '영어', unit: '영어 공통 핵심 문법 (Lesson 5~8 학습지)',
+        title: '중2 영어 필수 문법: 관계대명사 (주격 · 목적격)',
+        keywords: ['관계대명사', 'who', 'which', 'that', '주격', '목적격', '선행사', '생략'],
+        answer: '**관계대명사**는 접속사와 대명사 역할을 동시에 하며, 앞의 명사(**선행사**)를 꾸며주는 형용사절을 이끕니다.',
+        keyPoints: [
+          '선행사 구분: 사람 → **who / that**, 사물·동물 → **which / that**.',
+          '주격 관계대명사: 뒤에 **동사**가 바로 옴 (주어 역할). 생략 불가 (단, 주격 + be동사는 함께 생략 가능). 동사의 수는 선행사에 일치!',
+          '목적격 관계대명사: 뒤에 **주어 + 동사**가 오고 목적어가 비어 있음. **목적격 관계대명사는 단독 생략 가능**!'
+        ],
+        trap: '관계대명사절 안에 선행사를 가리키는 대명사(it/them/him)를 중복해서 남겨두면 오답입니다! 예: The book which I bought (it X).'
+      },
+      {
+        id: 'eng-6', subject: '영어', unit: '영어 공통 핵심 문법 (Lesson 5~8 학습지)',
+        title: '중2 영어 필수 문법: 현재완료 (have/has + p.p.) 4가지 용법',
+        keywords: ['현재완료', 'have p.p', 'has p.p', '경험', '계속', '완료', '결과', 'since', 'for', 'ever', 'never', 'already', 'yet', '명백한 과거'],
+        answer: '**현재완료(have/has + p.p.)**는 과거에 일어난 일이 현재까지 영향을 미칠 때 쓰며, 함께 쓰이는 부사로 4가지 용법을 구분합니다.',
+        keyPoints: [
+          '경험(~한 적이 있다): ever, never, before, once, twice, have been to(가본 적 있다).',
+          '계속(~해 오고 있다): **for + 기간(3 years)**, **since + 과거 시점(2022)**, How long.',
+          '완료(막 ~했다): just, already, yet.',
+          '결과(~해서 지금 ~한 상태다): have gone to(가버려서 여기 없다), lost, bought.'
+        ],
+        trap: '**yesterday, ago, last night, in 2020, when** 같은 명백한 과거 시점 부사와는 현재완료를 **절대 함께 쓸 수 없습니다**! (과거 시제 사용)'
+      },
+      {
+        id: 'eng-7', subject: '영어', unit: '영어 공통 핵심 문법 (Lesson 5~8 학습지)',
+        title: '중2 영어 필수 문법: 수동태 · 5형식 · 간접의문문',
+        keywords: ['수동태', 'be p.p', 'by', '5형식', '사역동사', '지각동사', '간접의문문', '의주동', 'if', 'whether'],
+        answer: '중2 2학기 서술형에서 가장 자주 나오는 3대 구문(**수동태, 5형식, 간접의문문**)의 공식입니다.',
+        keyPoints: [
+          '수동태: **be동사(시제·수 일치) + 과거분사(p.p.) + by 행위자**. 조동사 수동태는 **조동사 + be + p.p.**.',
+          '5형식 동사: 사역동사(make/have/let) & 지각동사(see/hear/watch) + O + **동사원형** (지각동사는 -ing도 가능) / want·ask·tell·allow + O + **to부정사**.',
+          '간접의문문: 의문문이 다른 문장 속에 들어갈 때 어순은 **의문사 + 주어 + 동사(의주동)**! 의문사가 없으면 **if / whether + 주어 + 동사**.'
+        ],
+        trap: '주절 동사가 **think, believe, suppose, guess**일 때는 간접의문문의 의문사가 문장 **맨 앞**으로 나갑니다! 예: Who do you think he is?'
+      },
+
+      // ==================== 역사 ====================
+      {
+        id: 'his-1', subject: '역사', unit: 'III-2. 다양한 종교의 등장과 제국의 변화 (p.74~85)',
+        title: '불교 · 힌두교 · 크리스트교 · 이슬람교의 성립과 발전',
+        keywords: ['불교', '아소카왕', '대승불교', '간달라', '힌두교', '굽타', '카스트제', '크리스트교', '밀라노 칙령', '콘스탄티누스', '테오도시우스', '이슬람교', '무함마드', '헤지라', '5행', '쿠란', '우마이야', '아바스'],
+        answer: '고대~중세 초기에 세계 4대 종교가 성립하고 각 제국의 통합 이념으로 확산되었습니다.',
+        keyPoints: [
+          '불교(인도): 석가모니 창시(자비·평등). 마우리아 왕조 **아소카왕**(상좌부 불교), 쿠샨 왕조(대중 구제 강조 **대승 불교**, 그리스+인도 **간달라 미술**).',
+          '힌두교(인도): **굽타 왕조** 때 브라만교+불교+민간신앙 융합, **카스트제**에 따른 의무 강조.',
+          '크리스트교(로마): 예수 창시. 초기 박해 → **콘스탄티누스 황제 밀라노 칙령(313년)**으로 공인 → **테오도시우스 황제(392년)** 국교화.',
+          '이슬람교(아라비아): **무함마드** 창시(유일신 알라, 경전 쿠란, **5행** 의무). 622년 메카→메디나 이주(**헤지라**, 이슬람력 원년). 정통 칼리프 → 우마이야 왕조(아랍인 우대) → 아바스 왕조(바그다드 수도, 탈라스 전투 승리, 비아랍인 차별 철폐).'
+        ],
+        trap: '크리스트교 **공인(313년, 콘스탄티누스, 밀라노 칙령)**과 **국교화(392년, 테오도시우스)**를 서로 바꾸어 내는 문제가 단골입니다!'
+      },
+      {
+        id: 'his-2', subject: '역사', unit: 'III-3. 크리스트교 세계의 발전과 확장 (p.86~97)',
+        title: '프랑크 왕국 · 봉건제 · 카노사의 굴욕 · 비잔티움 제국',
+        keywords: ['프랑크 왕국', '카롤루스 대제', '베르됭', '메르센', '봉건제', '장원', '농노', '카노사의 굴욕', '그레고리우스 7세', '하인리히 4세', '비잔티움', '유스티니아누스', '성 소피아', '그리스 정교'],
+        answer: '서로마 제국 멸망 후 서유럽은 **프랑크 왕국과 봉건제** 중심으로, 동유럽은 **비잔티움 제국** 중심으로 발전했습니다.',
+        keyPoints: [
+          '프랑크 왕국: 클로비스(크리스트교 개종) → **카롤루스 대제**(800년 교황으로부터 서로마 황제 대관, 서유럽 문화 기틀) → 베르됭·메르센 조약으로 분열(프랑스·독일·이탈리아 기원).',
+          '봉건제와 장원: 주군(토지=봉토 지급) ↔ 봉신(충성·군사 봉사)의 **쌍무적 계약** 관계. 경제 기반은 자급자족 **장원**과 **농노**(거주 이전 자유 X, 결혼·재산 소유 O).',
+          '카노사의 굴욕(1077): 성직자 서임권을 두고 **교황 그레고리우스 7세**와 신성로마황제 **하인리히 4세**가 대립 → 교황권이 황제권을 압도한 사건.',
+          '비잔티움 제국(동로마): **유스티니아누스 대제**(로마법 대전 편찬, **성 소피아 대성당**), **그리스 정교**, 황제가 교회 우두머리인 황제교황주의.'
+        ],
+        trap: '서유럽은 교황권과 황제권이 대립(카노사의 굴욕)했지만, 비잔티움 제국은 황제가 교회를 지배하는 **황제교황주의**였습니다!'
+      },
+      {
+        id: 'his-3', subject: '역사', unit: 'III-3. 크리스트교 세계의 발전과 확장 (p.86~97)',
+        title: '십자군 전쟁 (1096~1270)과 서유럽의 변화',
+        keywords: ['십자군', '십자군 전쟁', '예루살렘', '성지 회복', '교황권 쇠퇴', '왕권 강화', '지중해 무역', '도시', '길드', '장원 해체'],
+        answer: '셀주크 튀르크가 성지 예루살렘을 차지하고 비잔티움 제국을 위협하자, 교황 우르바누스 2세의 호소로 **십자군 전쟁**이 시작되었습니다.',
+        keyPoints: [
+          '결과: 1차 원정 때 잠시 예루살렘을 점령했으나 결국 성지 회복 실패.',
+          '정치적 영향: 전쟁을 주도한 **교황권 쇠퇴**, 전쟁에 참여한 봉건 영주·기사 몰락 → 상대적으로 **국왕의 권력(왕권) 강화**.',
+          '경제·사회적 영향: **지중해 무역 활성화**, 상공업과 **도시 성장**, 상인·수공업자 동업 조합(**길드**) 발달, 화폐 경제 확산으로 장원제 해체 가속.'
+        ],
+        trap: '십자군 전쟁의 결과 교황권이 강화된 것이 아니라 **교황권은 쇠퇴하고 왕권이 강화**되었습니다!'
+      },
+      {
+        id: 'his-4', subject: '역사', unit: 'IV-1. 유라시아 교역 및 문화 교류의 확대 (p.100~111)',
+        title: '몽골 제국(원)과 유라시아 동서 교류 확대',
+        keywords: ['몽골', '칭기즈 칸', '쿠빌라이 칸', '원', '역참제', '파스파 문자', '마르코 폴로', '동방견문록', '이븐 바투타', '화약', '나침반', '인쇄술', '교초'],
+        answer: '**몽골 제국**은 유라시아 대륙 대부분을 통합하여 초원길·비단길·바닷길을 잇는 거대한 교역망을 만들었습니다.',
+        keyPoints: [
+          '발전: **칭기즈 칸**(몽골 통합, 천호제) → **쿠빌라이 칸**(국호 **원**, 대도=베이징 천도, 남송 멸망).',
+          '통치와 교류: **역참제**(교통·통신망, 통행증 파이자), 지폐(**교초**) 사용, **몽골인 제일주의**, 색목인(서역인) 재정 등용.',
+          '문화 교류: 이탈리아 상인 **마르코 폴로**(《동방견문록》), 모로코 여행가 **이븐 바투타**(《여행기》). 중국의 **화약·나침반·인쇄술**이 이슬람을 거쳐 유럽으로 전파!'
+        ],
+        trap: '원나라는 한족을 우대한 것이 아니라 **몽골인 → 색목인 → 한인 → 남인** 순으로 차별하는 몽골인 제일주의를 펼쳤습니다.'
+      },
+      {
+        id: 'his-5', subject: '역사', unit: 'IV-2. 동아시아·인도 지역 질서의 변화 (p.112~118)',
+        title: '명 · 청 · 일본 에도 막부 · 인도 무굴 제국',
+        keywords: ['명', '홍무제', '영락제', '정화의 항해', '자금성', '일조편법', '신사', '청', '누르하치', '강희제', '건륭제', '지정은제', '만한병용제', '에도 막부', '산킨코타이', '조닌', '무굴 제국', '아크바르', '아우랑제브', '타지마할', '지즈야'],
+        answer: '14~18세기 동아시아와 인도에서는 강력한 중앙 집권 제국과 독자적인 문화가 번성했습니다.',
+        keyPoints: [
+          '명나라: **홍무제(주원장)** 건국(이갑제, 해금 정책) → **영락제**(베이징 천도·자금성, **정화의 항해**로 조공 무역 확대). 세금 은 납부(**일조편법**), 지배층 **신사**.',
+          '청나라: 만주족 **누르하치**(후금) → 홍타이지(청). 강희제·옹정제·건륭제 전성기. **만한병용제**·변발 강요(회유와 강압), 세금 **지정은제**(은 납부).',
+          '일본 에도 막부: **도쿠가와 이에야스** 수립. 다이묘 통제 정책 **산킨코타이 제도**, 상공업자 중심 **조닌 문화**(가부키·우키요에), 네덜란드와 교류한 **난학**.',
+          '인도 무굴 제국: 바부르 건국 → **아크바르 대제**(비이슬람교도 인두세 **지즈야 폐지**, 관용 정책) → 샤자한(**타지마할**) → **아우랑제브**(이슬람 제일주의·지즈야 부활 → 반란과 쇠퇴).'
+        ],
+        trap: '세금 제도를 구분하세요! 명나라는 **일조편법**, 청나라는 **지정은제**입니다. 무굴 제국에서 지즈야를 폐지한 건 **아크바르**, 부활시킨 건 **아우랑제브**!'
+      },
+      {
+        id: 'his-6', subject: '역사', unit: 'IV-3(4) 재정·군사 국가의 등장 (p.135)',
+        title: '재정·군사 국가의 등장 (17~18세기 유럽)',
+        keywords: ['재정 군사 국가', '재정·군사 국가', '절대 왕정', '상비군', '관료제', '중상주의', '세금', '국채', '전쟁', '근대 국가'],
+        answer: '17~18세기 유럽 각국은 잦은 전쟁에서 승리하기 위해 **체계적인 세금 징수·국채 발행(재정)**과 **강력한 상비군·해군 유지(군사)**를 결합한 **재정·군사 국가**로 발전했습니다.',
+        keyPoints: [
+          '배경: 화약 무기·전열함 발달로 전쟁 비용이 막대해지자, 국왕과 정부가 직접 대규모 재정을 조달할 필요가 커짐.',
+          '특징: 효율적인 **관료제**와 징세 기구 정비, 중앙은행·국채 제도(특히 영국)를 통해 전쟁 자금 마련, **중상주의** 정책으로 국부 축적.',
+          '의의: 국가의 행정력과 통제력이 커지며 근대 국민 국가로 나아가는 토대가 되었으나, 무거운 세금 부담은 훗날 시민 혁명의 배경이 되기도 함.'
+        ],
+        trap: '재정·군사 국가는 단순히 군대만 키운 나라가 아니라, **전쟁 비용을 안정적으로 조달할 세금·금융·관료 시스템을 갖춘 국가**를 뜻합니다.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. INLINE AUTO-SOLVER FOR CHAT (자연어 계산 문제 자동 인식 & 풀이)
+    // =========================================================================
+    function gcd(a, b) {
+      a = Math.abs(Math.round(a));
+      b = Math.abs(Math.round(b));
+      while (b) { const t = b; b = a % b; a = t; }
+      return a || 1;
+    }
+
+    function tryAutoSolveInChat(raw) {
+      const q = raw.trim();
+      const nums = (q.match(/-?\d+(\.\d+)?/g) || []).map(Number);
+
+      // 1) 피타고라스 정리
+      if (/피타고라스|빗변|직각삼각형/.test(q) && nums.length >= 2) {
+        const [n1, n2] = nums;
+        if (n1 > 0 && n2 > 0) {
+          const isHypKnown = /빗변[^\d]*(\d+(\.\d+)?)/.test(q) && (q.includes('다른') || q.includes('나머지') || nums[0] > nums[1] && /빗변/.test(q.split(/\d/)[0]));
+          if (isHypKnown) {
+            const c = Math.max(n1, n2), a = Math.min(n1, n2);
+            if (c > a) {
+              const b2 = +(c * c - a * a).toFixed(4);
+              const b = Math.sqrt(b2);
+              const bStr = Number.isInteger(b) ? `${b}` : `√${b2} (약 ${b.toFixed(2)})`;
+              return {
+                subject: '수학',
+                unit: 'V. 피타고라스 정리 (자동 풀이)',
+                title: `피타고라스 정리 계산: 빗변 ${c}, 한 변 ${a}`,
+                answer: `나머지 한 변의 길이는 **${bStr}**입니다.`,
+                keyPoints: [
+                  `공식 적용: a² + b² = c² → ${a}² + b² = ${c}²`,
+                  `계산 과정: ${a * a} + b² = ${c * c} → b² = ${c * c} - ${a * a} = ${b2}`,
+                  `결과: b = ${bStr}`
+                ],
+                trap: '빗변이 가장 긴 변이므로 빗변²에서 다른 변²을 빼야 합니다!'
+              };
+            }
+          } else {
+            const c2 = +(n1 * n1 + n2 * n2).toFixed(4);
+            const c = Math.sqrt(c2);
+            const cStr = Number.isInteger(c) ? `${c}` : `√${c2} (약 ${c.toFixed(2)})`;
+            return {
+              subject: '수학',
+              unit: 'V. 피타고라스 정리 (자동 풀이)',
+              title: `피타고라스 정리 계산: 두 변 ${n1}, ${n2}`,
+              answer: `빗변의 길이는 **${cStr}**입니다.`,
+              keyPoints: [
+                `공식 적용: c² = a² + b² = ${n1}² + ${n2}²`,
+                `계산 과정: c² = ${n1 * n1} + ${n2 * n2} = ${c2}`,
+                `결과: c = ${cStr}`
+              ],
+              trap: '만약 두 수 중 큰 수가 빗변이라면 "빗변 13 다른 변 5"처럼 입력하거나 [🧮 자동풀이] 탭을 이용하세요!'
+            };
+          }
+        }
+      }
+
+      // 2) 외심 / 내심 각도
+      if (/(외심|내심)/.test(q) && nums.length >= 1) {
+        const angleA = nums[0];
+        if (angleA > 0 && angleA < 180) {
+          const isOuter = q.includes('외심') && !q.includes('내심');
+          const isInner = q.includes('내심') && !q.includes('외심');
+          const outerAns = +(2 * angleA).toFixed(2);
+          const innerAns = +(90 + angleA / 2).toFixed(2);
+          if (isOuter) {
+            return {
+              subject: '수학', unit: 'IV. 삼각형의 외심 (자동 풀이)',
+              title: `외심 각도 계산 (∠A = ${angleA}°)`,
+              answer: `외심 O에 대해 **∠BOC = ${outerAns}°**입니다.`,
+              keyPoints: [`외심 각도 공식: ∠BOC = 2 × ∠A`, `계산: 2 × ${angleA}° = ${outerAns}°`],
+              trap: '외심은 2배(2∠A), 내심은 90° + ½∠A입니다!'
+            };
+          }
+          if (isInner) {
+            return {
+              subject: '수학', unit: 'IV. 삼각형의 내심 (자동 풀이)',
+              title: `내심 각도 계산 (∠A = ${angleA}°)`,
+              answer: `내심 I에 대해 **∠BIC = ${innerAns}°**입니다.`,
+              keyPoints: [`내심 각도 공식: ∠BIC = 90° + ½ × ∠A`, `계산: 90° + ${angleA / 2}° = ${innerAns}°`],
+              trap: '∠A를 2로 먼저 나눈 뒤 90°를 더해야 합니다!'
+            };
+          }
+        }
+      }
+
+      // 3) 닮음비 → 넓이비, 부피비
+      if (/닮음비/.test(q) && nums.length >= 2) {
+        const [m, n] = nums;
+        if (m > 0 && n > 0) {
+          const g = gcd(m, n);
+          const sm = m / g, sn = n / g;
+          return {
+            subject: '수학', unit: 'V. 도형의 닮음 (자동 풀이)',
+            title: `닮음비 ${sm} : ${sn} → 넓이비 · 부피비`,
+            answer: `닮음비가 **${sm} : ${sn}**일 때, 둘레비는 **${sm} : ${sn}**, 넓이비는 **${sm * sm} : ${sn * sn}**, 부피비는 **${sm ** 3} : ${sn ** 3}**입니다.`,
+            keyPoints: [
+              `길이(둘레)의 비 = m : n = ${sm} : ${sn}`,
+              `넓이의 비 = m² : n² = ${sm}² : ${sn}² = ${sm * sm} : ${sn * sn}`,
+              `부피의 비 = m³ : n³ = ${sm}³ : ${sn}³ = ${sm ** 3} : ${sn ** 3}`
+            ],
+            trap: '넓이비는 제곱, 부피비는 세제곱! 단위(cm², cm³)를 꼭 확인하세요.'
+          };
+        }
+      }
+
+      // 4) 옴의 법칙 (전압 V, 전류 I, 저항 R)
+      if (/(옴의 법칙|전압|전류|저항)/.test(q) && nums.length >= 2 && !/(직렬|병렬)/.test(q)) {
+        const vMatch = q.match(/전압[^\d]*(\d+(\.\d+)?)|(\d+(\.\d+)?)\s*[Vv볼트]/);
+        const iMatch = q.match(/전류[^\d]*(\d+(\.\d+)?)|(\d+(\.\d+)?)\s*[Aa암페어]/);
+        const rMatch = q.match(/저항[^\d]*(\d+(\.\d+)?)|(\d+(\.\d+)?)\s*(?:Ω|옴)/);
+        const V = vMatch ? Number(vMatch[1] || vMatch[3]) : null;
+        const I = iMatch ? Number(iMatch[1] || iMatch[3]) : null;
+        const R = rMatch ? Number(rMatch[1] || rMatch[3]) : null;
+
+        if (V !== null && R !== null && R > 0 && I === null) {
+          const ansI = +(V / R).toFixed(3);
+          return {
+            subject: '과학', unit: 'VII. 전기와 자기 · 옴의 법칙 (자동 풀이)',
+            title: `전류(I) 계산: V = ${V}V, R = ${R}Ω`,
+            answer: `회로에 흐르는 전류는 **${ansI} A**입니다.`,
+            keyPoints: [`공식: I = V ÷ R`, `계산: ${V}V ÷ ${R}Ω = ${ansI} A`],
+            trap: '단위가 mA(밀리암페어)로 주어졌다면 1000mA = 1A로 먼저 변환하세요!'
+          };
+        }
+        if (I !== null && R !== null && V === null) {
+          const ansV = +(I * R).toFixed(3);
+          return {
+            subject: '과학', unit: 'VII. 전기와 자기 · 옴의 법칙 (자동 풀이)',
+            title: `전압(V) 계산: I = ${I}A, R = ${R}Ω`,
+            answer: `걸리는 전압은 **${ansV} V**입니다.`,
+            keyPoints: [`공식: V = I × R`, `계산: ${I}A × ${R}Ω = ${ansV} V`],
+            trap: 'V = I × R 공식에서 단위는 반드시 V(볼트), A(암페어), Ω(옴)을 사용합니다.'
+          };
+        }
+        if (V !== null && I !== null && I > 0 && R === null) {
+          const ansR = +(V / I).toFixed(3);
+          return {
+            subject: '과학', unit: 'VII. 전기와 자기 · 옴의 법칙 (자동 풀이)',
+            title: `저항(R) 계산: V = ${V}V, I = ${I}A`,
+            answer: `도선의 저항은 **${ansR} Ω**입니다.`,
+            keyPoints: [`공식: R = V ÷ I`, `계산: ${V}V ÷ ${I}A = ${ansR} Ω`],
+            trap: '옴의 법칙에서 저항 R은 전압이나 전류가 변해도(온도 일정 시) 물질 고유값으로 일정합니다.'
+          };
+        }
+      }
+
+      // 5) 직렬 / 병렬 저항 계산
+      if (/(직렬|병렬)/.test(q) && /저항|옴|Ω/.test(q) && nums.length >= 2) {
+        const [r1, r2] = nums;
+        if (r1 > 0 && r2 > 0) {
+          if (q.includes('직렬') && !q.includes('병렬')) {
+            const rt = +(r1 + r2).toFixed(3);
+            return {
+              subject: '과학', unit: 'VII. 전기와 자기 · 직렬 저항 (자동 풀이)',
+              title: `직렬 연결 합성 저항 (${r1}Ω, ${r2}Ω)`,
+              answer: `전체 합성 저항은 **${rt} Ω**입니다.`,
+              keyPoints: [`직렬 공식: R = R₁ + R₂`, `계산: ${r1} + ${r2} = ${rt} Ω`, `직렬에서는 모든 저항에 흐르는 전류가 같고, 전압은 ${r1}:${r2}로 나뉩니다.`],
+              trap: '직렬로 연결할수록 전체 저항은 커지고 전체 전류는 작아집니다.'
+            };
+          }
+          if (q.includes('병렬') && !q.includes('직렬')) {
+            const rt = +((r1 * r2) / (r1 + r2)).toFixed(3);
+            return {
+              subject: '과학', unit: 'VII. 전기와 자기 · 병렬 저항 (자동 풀이)',
+              title: `병렬 연결 합성 저항 (${r1}Ω, ${r2}Ω)`,
+              answer: `전체 합성 저항은 **${rt} Ω**입니다.`,
+              keyPoints: [`병렬 공식: 1/R = 1/R₁ + 1/R₂ → R = (R₁×R₂) ÷ (R₁+R₂)`, `계산: (${r1} × ${r2}) ÷ (${r1} + ${r2}) = ${r1 * r2} ÷ ${r1 + r2} = ${rt} Ω`, `병렬에서는 각 저항에 걸리는 전압이 같고, 전류는 저항에 반비례해 나뉩니다.`],
+              trap: '병렬 합성 저항은 항상 두 저항 중 작은 값보다도 더 작아집니다!'
+            };
+          }
+        }
+      }
+
+      // 6) 연주시차 ↔ 별까지의 거리
+      if (/연주시차/.test(q) && nums.length >= 1 && nums[0] > 0) {
+        const p = nums[0];
+        if (q.includes('거리') || p <= 2) {
+          const d = +(1 / p).toFixed(3);
+          const ly = +(d * 3.26).toFixed(2);
+          return {
+            subject: '과학', unit: 'VIII. 별과 우주 · 연주시차 (자동 풀이)',
+            title: `연주시차 ${p}″인 별까지의 거리`,
+            answer: `별까지의 거리는 **${d} pc (약 ${ly} 광년)**입니다.`,
+            keyPoints: [`공식: 거리 d(pc) = 1 ÷ 연주시차 p(″)`, `계산: 1 ÷ ${p} = ${d} pc`, `광년 환산: ${d} × 3.26 ≈ ${ly} 광년`],
+            trap: '시차(6개월 간격 관측 각도)가 주어졌다면 반드시 **2로 나누어 연주시차**를 먼저 구해야 합니다!'
+          };
+        }
+      }
+
+      // 7) 겉보기 등급 vs 절대 등급 비교
+      if (/겉보기/.test(q) && /절대/.test(q) && nums.length >= 2) {
+        const mMatch = q.match(/겉보기[^\-\d]*(-?\d+(\.\d+)?)/);
+        const MMatch = q.match(/절대[^\-\d]*(-?\d+(\.\d+)?)/);
+        const m = mMatch ? Number(mMatch[1]) : nums[0];
+        const M = MMatch ? Number(MMatch[1]) : nums[1];
+        const diff = +(m - M).toFixed(2);
+        const relation = diff < 0 ? '10 pc보다 **가깝습니다**' : diff === 0 ? '정확히 **10 pc** 거리에 있습니다' : '10 pc보다 **멉니다**';
+        const ratio = Math.pow(2.512, Math.abs(diff));
+        return {
+          subject: '과학', unit: 'VIII. 별과 우주 · 별의 등급 (자동 풀이)',
+          title: `겉보기 등급(${m}) vs 절대 등급(${M}) 분석`,
+          answer: `m - M = ${m} - (${M}) = **${diff}** 이므로, 이 별은 지구에서 ${relation}.`,
+          keyPoints: [
+            `판별 기준: m - M < 0 (10pc보다 가까움), m - M = 0 (10pc), m - M > 0 (10pc보다 멈).`,
+            `두 등급 차이(${Math.abs(diff)}등급)에 따른 밝기 비: 약 **${ratio.toFixed(1)}배** (1등급 차 ≈ 2.5배, 5등급 차 = 100배).`
+          ],
+          trap: '등급 숫자가 작을수록 밝다는 점을 잊지 마세요! 겉보기 등급이 절대 등급보다 작다면 실제로 10pc에 있을 때보다 더 밝게 보인다는 뜻이므로 10pc보다 가까운 별입니다.'
+        };
+      }
+
+      return null;
+    }
+
+    // =========================================================================
+    // 3. SMART KOREAN SEARCH / RETRIEVAL ENGINE (TF-IDF + Bigram + Synonym)
+    // =========================================================================
+    const SYNONYMS = {
+      '피타': '피타고라스', '직삼': '직각삼각형', '이등변': '이등변삼각형', '평사': '평행사변형',
+      '광합': '광합성', '옴': '옴의 법칙', '병렬연결': '병렬', '직렬연결': '직렬',
+      '밀라노': '밀라노 칙령', '카노사': '카노사의 굴욕', '관대': '관계대명사', '현완': '현재완료',
+      '수동': '수동태', '피동사': '피동', '높임법': '높임', '시제': '시간 표현', 'EEZ': '배타적 경제 수역',
+      '임해': '남동 임해 공업 지역', '카르스트': '카르스트', '석회암': '카르스트', '연주': '연주시차',
+      '겉보기': '겉보기 등급', '절대등급': '절대 등급', '5과': 'Lesson 5', '6과': 'Lesson 6', '7과': 'Lesson 7', '8과': 'Lesson 8'
+    };
+
+    function normalizeText(str) {
+      let s = str.toLowerCase().replace(/[^\w가-힣\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      for (const [k, v] of Object.entries(SYNONYMS)) {
+        if (s.includes(k.toLowerCase())) s += ' ' + v.toLowerCase();
+      }
+      return s;
+    }
+
+    function getBigrams(str) {
+      const clean = str.replace(/\s+/g, '');
+      const set = new Set();
+      for (let i = 0; i < clean.length - 1; i++) set.add(clean.slice(i, i + 2));
+      return set;
+    }
+
+    const STOPWORDS = new Set([
+      '기본', '가지', '무엇', '뭐야', '뭐지', '뭔가요', '어떻게', '알려줘', '알려주세요', '설명', '설명해줘',
+      '구조', '단위', '특징', '차이', '차이점', '종류', '이유', '과정', '원리', '내용', '문제', '정리',
+      '무슨', '어디', '언제', '누구', '하는', '되는', '있는', '없는', '이루는', '만들어지는', '가장',
+      '대한', '대해', '관련', '시험', '범위', '교과서', '중학교', '중2', '예시', '예를', '들어', '것', '수', '등'
+    ]);
+
+    function stripKoParticle(tok) {
+      if (tok.length <= 2) return tok;
+      return tok.replace(/(에서는|으로는|에게는|이라고|에서는|에서|으로|에게|이란|까지|부터|처럼|보다|하고|이나|이며|은|는|이|가|을|를|의|에|와|과|도|만|로|인)$/, '');
+    }
+
+    function searchKB(query, subjectFilter) {
+      const normQ = normalizeText(query);
+      const rawTokens = normQ.split(' ').filter(t => t.length >= 2);
+      const qTokens = [...new Set(rawTokens.flatMap(t => {
+        const st = stripKoParticle(t);
+        return st && st !== t && st.length >= 2 ? [t, st] : [t];
+      }))].filter(t => !STOPWORDS.has(t));
+
+      const cleanQForBigrams = qTokens.join('');
+      const qBigrams = getBigrams(cleanQForBigrams);
+
+      const candidates = subjectFilter === '전체' ? KB : KB.filter(item => item.subject === subjectFilter);
+
+      // Compute keyword document frequency for specificity boost
+      const kwFreq = {};
+      for (const item of KB) {
+        for (const kw of item.keywords) {
+          const k = kw.toLowerCase();
+          kwFreq[k] = (kwFreq[k] || 0) + 1;
+        }
+      }
+
+      const scored = candidates.map(item => {
+        let score = 0;
+        const titleNorm = item.title.toLowerCase();
+        const unitNorm = item.unit.toLowerCase();
+        const ansNorm = item.answer.toLowerCase();
+        const kpNorm = item.keyPoints.join(' ').toLowerCase();
+        const kwList = item.keywords.map(k => k.toLowerCase());
+
+        // 1) Exact keyword presence in query (highest precision, boosted if rare keyword)
+        for (const kw of kwList) {
+          const rarity = (kwFreq[kw] || 1) === 1 ? 1.5 : 1.0;
+          if (normQ.includes(kw)) {
+            score += (kw.length >= 3 ? 42 : 28) * rarity;
+          } else {
+            for (const tk of qTokens) {
+              if (tk === kw) {
+                score += 36 * rarity;
+              } else if (tk.length >= 3 && kw.length >= 3 && (tk.includes(kw) || kw.includes(tk))) {
+                score += 14 * rarity;
+              }
+            }
+          }
+        }
+
+        // 2) Meaningful token matches in title / unit / body
+        for (const tk of qTokens) {
+          if (titleNorm.includes(tk)) score += 14;
+          if (unitNorm.includes(tk)) score += 6;
+          if (ansNorm.includes(tk)) score += 8;
+          if (kpNorm.includes(tk)) score += 4;
+        }
+
+        // 3) Bigram overlap only on meaningful tokens
+        if (qBigrams.size > 0) {
+          const targetBigrams = getBigrams(titleNorm + ' ' + kwList.join(' '));
+          let overlap = 0;
+          for (const bg of qBigrams) {
+            if (targetBigrams.has(bg)) overlap++;
+          }
+          score += overlap * 1.5;
+        }
+
+        return { item, score };
+      });
+
+      scored.sort((a, b) => b.score - a.score);
+      return scored.filter(s => s.score >= 12).slice(0, 3);
+    }
+
+    // =========================================================================
+    // 4. STATE & STORAGE (try/catch safe)
+    // =========================================================================
+    let activeTab = 'chat';
+    let chatSubject = '전체';
+    let dictSubject = '전체';
+    let showBookmarksOnly = false;
+    let clozeMode = false;
+    let activeSolver = 'pythagoras';
+    let bookmarks = [];
+    let geminiApiKey = '';
+    let geminiModel = 'auto';
+    let chatHistory = [];
+    let pendingImage = null; // { mimeType, base64, dataUrl }
+    let isGenerating = false;
+
+    const EXAM_SYSTEM_PROMPT = `너는 한국 중학교 2학년 학생과 1:1로 대화하는 친절하고 정확한 AI 공부 도우미야.
+항상 아래 6과목 시험범위를 기준으로 정확하고 이해하기 쉽게 답변해 줘.
+
+[중2 시험범위]
+1. 국어:
+   - <2-1 교과서> 세상을 향한 시선과 목소리 (1) 보는 이와 말하는 이: 제재 1 나무의 꿈(손택수, p.8~13), 해당 범위 학습지
+   - <2-2 교과서> 1(2) 복합양식 자료를 활용하여 글 쓰기(p.32~47), 2(1) 세상을 담은 문학(p.56~85), 3(1) 상황에 맞게 문법 요소 활용하기(높임·시간·피동·인용 표현, p.110~127), 각 단원별 학습지
+2. 사회:
+   - 1. 헌법과 국가기관(p.10~23)
+   - 7. 대한민국, 우리가 살아가는 곳(p.106~113): (1) 우리나라의 영역과 위치, (2) 행정구역과 내가 사는 장소
+   - 8. 우리나라의 자연환경과 인간생활(p.122~131): (1) 주요 지형의 특성과 매력, (2) 기후 특성과 기후 변화
+   - 9. 중부지역(p.142~151): (1) 여행 장소와 지리적 특성, (2) 수도권의 공간 구조와 변화
+   - 10. 남부지역(p.164~173): (1) 여행 장소와 지리적 특성, (2) 영·호남 공업 지역의 위상과 산업 변화
+3. 수학:
+   - IV. 삼각형과 사각형의 성질(138p~186p): 이등변삼각형, 직각삼각형 합동, 외심·내심, 평행사변형, 여러 가지 사각형
+   - V. 도형의 닮음과 피타고라스 정리(188p~228p): 닮음 조건, 닮음비·넓이비·부피비, 평행선과 선분의 길이의 비, 무게중심, 피타고라스 정리
+   - VI. 확률(230p~258p): 경우의 수, 확률, 여사건, 수학익힘(268p~273p)
+4. 과학:
+   - V. 식물과 에너지(p.172~197): 광합성, 증산 작용, 식물의 호흡
+   - VI. 동물과 에너지(p.200~239): 영양소와 검출, 소화, 순환, 호흡, 배설(콩팥·네프론: 사구체·보먼주머니·세뇨관)
+   - VII. 전기와 자기(p.240~255, p.261~277): 마찰 전기, 정전기 유도, 옴의 법칙, 직렬·병렬 연결, 전류에 의한 자기장, 자기장 속 전류가 받는 힘
+   - VIII. 별과 우주(p.278~315): 연주시차, 별의 거리(pc·광년), 겉보기·절대 등급, 별의 색과 표면 온도, 우리은하·성단·성운, 우주 팽창
+5. 영어 (동아 윤정미 2022개정):
+   - Lesson 5. The City as a Canvas(p.82~95)
+   - Lesson 6. The Greatest Love for all(p.100~113)
+   - Lesson 7. Let's Enjoy Festivals(p.118~131)
+   - Lesson 8. Time Travel(p.148~149 문법 파트만 포함! *듣기, 단어, 본문 제외*)
+   - Lesson 5 ~ Lesson 8 학습지 전체
+6. 역사:
+   - III. 2. 다양한 종교의 등장과 제국의 변화(p.74~85)
+   - III. 3. 크리스트교 세계의 발전과 확장(p.86~97)
+   - IV. 1. 유라시아 교역 및 문화 교류의 확대(p.100~111)
+   - IV. 2. 동아시아·인도 지역 질서의 변화(p.112~118)
+   - IV. 3. (4) 재정·군사 국가의 등장(p.135)
+
+[답변 규칙]
+- 질문의 **정확한 정답**을 맨 첫 줄에 바로 분명하게 알려줘.
+- 풀이 과정이나 핵심 이유를 중학생 눈높이에 맞게 깔끔하게 정리해 줘.
+- 시험에서 자주 틀리는 함정이나 주의할 점이 있으면 마지막에 한 줄로 짚어 줘.
+- 친근하고 자연스러운 대화체(해요체 또는 반말 중 질문자의 말투에 맞춰서)로 답해 줘.`;
+
+    try {
+      const saved = localStorage.getItem('mid2_tutor_bookmarks');
+      if (saved) bookmarks = JSON.parse(saved);
+      geminiApiKey = localStorage.getItem('mid2_gemini_api_key') || '';
+      geminiModel = localStorage.getItem('mid2_gemini_model') || 'auto';
+    } catch (e) { bookmarks = []; }
+
+    function saveBookmarks() {
+      try { localStorage.setItem('mid2_tutor_bookmarks', JSON.stringify(bookmarks)); } catch (e) {}
+      document.getElementById('bookmark-count').textContent = bookmarks.length;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      t.classList.add('opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.classList.remove('opacity-100');
+        t.classList.add('opacity-0');
+      }, 2000);
+    }
+
+    function formatBold(text, useCloze = false) {
+      const escaped = text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      if (useCloze) {
+        return escaped.replace(/\*\*(.+?)\*\*/g, '<span class="cloze-hidden" title="클릭해서 정답 보기">$1</span>');
+      }
+      return escaped.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>');
+    }
+
+    // =========================================================================
+    // 5. CHAT UI LOGIC
+    // =========================================================================
+    const chatMessagesEl = document.getElementById('chat-messages');
+    const quickPromptsEl = document.getElementById('quick-prompts');
+    const chatInputEl = document.getElementById('chat-input');
+
+    function renderQuickPrompts() {
+      const list = chatSubject === '전체'
+        ? ['외심과 내심 차이 정리', '피타고라스 5 12 빗변', '전압 12V 저항 4옴 전류', '이중 피동 예시', '우리나라 영해 12해리 3해리', '카노사의 굴욕', 'Lesson 8 p.148~149 문법']
+        : SUBJECT_META[chatSubject].quick;
+
+      quickPromptsEl.innerHTML = '<span class="text-[11px] font-semibold text-slate-400 shrink-0 mr-1">추천 질문:</span>' +
+        list.map(q => `<button type="button" data-quick="${q.replace(/"/g, '&quot;')}" class="quick-q-btn px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-400 hover:text-indigo-700 text-xs text-slate-600 shrink-0 transition">${q}</button>`).join('');
+    }
+
+    function updateApiStatusUI() {
+      const dot = document.getElementById('api-status-dot');
+      const label = document.getElementById('api-status-label');
+      const btn = document.getElementById('btn-open-api-modal');
+      if (geminiApiKey) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        label.textContent = 'AI 연결됨';
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition flex items-center gap-1.5 shrink-0';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = 'AI 연결';
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition flex items-center gap-1.5 shrink-0';
+      }
+    }
+
+    function renderMarkdownSafe(md) {
+      let html = md
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      // Code blocks & inline code
+      html = html.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 bg-slate-100 rounded text-[13.5px] font-mono text-indigo-700">$1</code>');
+      // Bold
+      html = html.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-slate-950">$1</strong>');
+      // Headings
+      html = html.replace(/^###\s+(.+)$/gm, '<p class="font-bold text-slate-900 mt-2.5 mb-1">$1</p>');
+      html = html.replace(/^##\s+(.+)$/gm, '<p class="font-bold text-slate-900 text-base mt-3 mb-1">$1</p>');
+      // Bullet lines
+      const lines = html.split('\n');
+      let out = [];
+      let inList = false;
+      for (const line of lines) {
+        const m = line.match(/^\s*[-*•]\s+(.+)/);
+        if (m) {
+          if (!inList) { out.push('<ul class="space-y-1 pl-1 my-1.5">'); inList = true; }
+          out.push(`<li class="flex gap-2"><span class="text-slate-400 shrink-0">•</span><span>${m[1]}</span></li>`);
+        } else {
+          if (inList) { out.push('</ul>'); inList = false; }
+          if (line.trim() === '') {
+            out.push('<div class="h-1.5"></div>');
+          } else {
+            out.push(`<p>${line}</p>`);
+          }
+        }
+      }
+      if (inList) out.push('</ul>');
+      return out.join('');
+    }
+
+    function appendWelcomeMessage() {
+      chatHistory = [];
+      const connectHint = geminiApiKey
+        ? '<p class="text-xs text-emerald-700 font-medium pt-1">● Gemini AI가 연결되어 있어요. 서술형·객관식·문제 사진까지 무엇이든 자유롭게 물어보세요!</p>'
+        : '<div class="pt-1.5"><button type="button" id="btn-welcome-connect" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition">✦ 무료 Gemini AI 키 연결하고 정확도 높이기</button></div>';
+      chatMessagesEl.innerHTML = `
+        <div class="flex items-start gap-3 msg-enter">
+          <div class="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs shrink-0 mt-0.5">✦</div>
+          <div class="flex-1 max-w-[90%] space-y-1.5 chat-prose">
+            <p>안녕! 중2 시험범위에서 모르는 게 있으면 편하게 물어봐.</p>
+            <p class="text-slate-600">국어·사회·수학·과학·영어·역사 어떤 문제든 물어보면 정답과 풀이까지 정확하게 알려줄게.</p>
+            ${connectHint}
+          </div>
+        </div>
+      `;
+    }
+
+    function appendUserMessage(text, imgUrl = null) {
+      const div = document.createElement('div');
+      div.className = 'flex justify-end msg-enter';
+      const imgHtml = imgUrl ? `<img src="${imgUrl}" alt="질문 사진" class="max-w-[220px] max-h-48 rounded-2xl mb-1.5 border border-slate-200 object-contain bg-white" />` : '';
+      const textHtml = text ? `<div>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>` : '';
+      div.innerHTML = `
+        <div class="bg-slate-100 text-slate-900 rounded-3xl rounded-tr-md px-4 py-2.5 max-w-[82%] text-[15px] leading-[1.6]">
+          ${imgHtml}
+          ${textHtml}
+        </div>
+      `;
+      chatMessagesEl.appendChild(div);
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    function appendAiMarkdownMessage(mdText) {
+      const div = document.createElement('div');
+      div.className = 'flex items-start gap-3 msg-enter';
+      div.innerHTML = `
+        <div class="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs shrink-0 mt-0.5">✦</div>
+        <div class="flex-1 max-w-[92%] sm:max-w-[88%] space-y-1 chat-prose">
+          ${renderMarkdownSafe(mdText)}
+        </div>
+      `;
+      chatMessagesEl.appendChild(div);
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    function appendLoadingBubble() {
+      const div = document.createElement('div');
+      div.id = 'ai-loading-bubble';
+      div.className = 'flex items-start gap-3 msg-enter';
+      div.innerHTML = `
+        <div class="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs shrink-0 mt-0.5 animate-pulse">✦</div>
+        <div class="chat-prose text-slate-400 text-sm py-1">생각하는 중...</div>
+      `;
+      chatMessagesEl.appendChild(div);
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+      return div;
+    }
+
+    function appendTutorCard(card, extraMatches = []) {
+      const meta = SUBJECT_META[card.subject] || SUBJECT_META['국어'];
+      const isBookmarked = card.id && bookmarks.includes(card.id);
+      const div = document.createElement('div');
+      div.className = 'flex items-start gap-2.5 msg-enter';
+
+      const bookmarkBtn = card.id
+        ? `<button type="button" data-bm="${card.id}" class="bm-btn text-xs px-2 py-1 rounded-lg border transition ${isBookmarked ? 'bg-amber-50 border-amber-300 text-amber-700 font-semibold' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}">${isBookmarked ? '⭐ 저장됨' : '☆ 암기노트'}</button>`
+        : '';
+
+      const relatedHtml = extraMatches.length > 0
+        ? `<div class="pt-2 border-t border-slate-200/80">
+            <p class="text-[11px] font-semibold text-slate-500 mb-1.5">함께 보면 좋은 시험범위 개념:</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${extraMatches.map(m => `<button type="button" data-quick="${m.item.title.replace(/"/g, '&quot;')}" class="quick-q-btn text-xs px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 text-indigo-700 transition">→ ${m.item.title}</button>`).join('')}
+            </div>
+          </div>`
+        : '';
+
+      div.innerHTML = `
+        <div class="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs shrink-0 mt-0.5">✦</div>
+        <div class="flex-1 max-w-[92%] sm:max-w-[88%] space-y-3 chat-prose">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${meta.badge}">${card.subject}</span>
+              <span class="text-xs text-slate-400">${card.unit}</span>
+            </div>
+            ${bookmarkBtn}
+          </div>
+          <p class="font-semibold text-slate-900 text-base">${card.title}</p>
+          <p>${formatBold(card.answer)}</p>
+          <ul class="space-y-1.5 pl-1">
+            ${card.keyPoints.map(kp => `<li class="flex gap-2.5"><span class="text-slate-400 shrink-0">•</span><span>${formatBold(kp)}</span></li>`).join('')}
+          </ul>
+          <div class="bg-amber-50/70 border-l-2 border-amber-400 px-3.5 py-2 rounded-r-lg text-[13.5px] text-amber-950 leading-relaxed">
+            <strong class="font-semibold">시험 함정 주의:</strong> ${formatBold(card.trap)}
+          </div>
+          ${relatedHtml}
+        </div>
+      `;
+      chatMessagesEl.appendChild(div);
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    function appendFallbackMessage(query) {
+      const div = document.createElement('div');
+      div.className = 'flex items-start gap-3 msg-enter';
+      div.innerHTML = `
+        <div class="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs shrink-0 mt-0.5">✦</div>
+        <div class="flex-1 max-w-[90%] space-y-2.5 chat-prose">
+          <p>음, “${query.replace(/&/g, '&amp;').replace(/</g, '&lt;')}”에 딱 맞는 시험범위 개념은 못 찾았어.</p>
+          <p class="text-slate-600 text-[14px]">핵심 키워드(예: <em>외심, 피동, 영해, 쓸개즙, 옴의 법칙, 카노사의 굴욕</em>)로 다시 물어보거나 아래에서 바로 찾아볼래?</p>
+          <div class="flex flex-wrap gap-2 pt-0.5">
+            <button type="button" data-goto-tab="solver" class="goto-tab-btn px-3 py-1.5 rounded-full bg-slate-900 text-white text-xs font-medium hover:bg-slate-800">🧮 자동풀이 열기</button>
+            <button type="button" data-goto-tab="dict" class="goto-tab-btn px-3 py-1.5 rounded-full bg-white border border-slate-300 text-slate-700 text-xs font-medium hover:bg-slate-50">📚 개념사전 보기</button>
+          </div>
+        </div>
+      `;
+      chatMessagesEl.appendChild(div);
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    function cleanApiKey(raw) {
+      return (raw || '').replace(/[\s"'`\u200B-\u200D\uFEFF]/g, '').trim();
+    }
+
+    let cachedModels = [];
+    try {
+      const cm = localStorage.getItem('mid2_gemini_models_cache');
+      if (cm) cachedModels = JSON.parse(cm);
+    } catch (e) { cachedModels = []; }
+
+    function refreshModelDropdown() {
+      const sel = document.getElementById('api-model-select');
+      if (!sel || cachedModels.length === 0) return;
+      const cur = sel.value || geminiModel || 'auto';
+      sel.innerHTML = '<option value="auto">자동 선택 (추천 · 혼잡 시 자동 전환)</option>' +
+        cachedModels.map(m => `<option value="${m}">${m}</option>`).join('');
+      if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+    }
+
+    async function discoverWorkingModel(key, preferred) {
+      const fallbackOrder = preferred && preferred !== 'auto'
+        ? [preferred, 'gemini-3.8-flash', 'gemini-flash-latest']
+        : ['gemini-3.8-flash', 'gemini-flash-latest'];
+
+      const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+      const listData = await listRes.json();
+      if (!listRes.ok) {
+        throw new Error(listData?.error?.message || `HTTP ${listRes.status}`);
+      }
+      const supported = (listData.models || [])
+        .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+        .map(m => (m.name || '').replace(/^models\//, ''))
+        .filter(n => /(gemini|gemma)/i.test(n) && !/tts|image|audio|embedding|imagen|veo|robotics|computer|deep-research|aqa/i.test(n));
+
+      // Prefer newer flash / flash-lite models, then other gemini/gemma models as instant fallbacks
+      const isDeprecated = (n) => /^gemini-(1\.0|1\.5|2\.0-flash$|2\.5-flash$)/i.test(n);
+      const fresh = supported.filter(n => !isDeprecated(n));
+      const pool = fresh.length ? fresh : supported;
+
+      const prioritized = [
+        ...fallbackOrder.filter(m => pool.includes(m)),
+        ...pool.filter(n => /gemini-3.*flash-lite/i.test(n)),
+        ...pool.filter(n => /gemini-3.*flash/i.test(n)),
+        ...pool.filter(n => /flash-lite/i.test(n)),
+        ...pool.filter(n => /flash/i.test(n)),
+        ...pool.filter(n => /gemma-3/i.test(n)),
+        ...pool
+      ];
+      cachedModels = [...new Set(prioritized)].slice(0, 8);
+      try { localStorage.setItem('mid2_gemini_models_cache', JSON.stringify(cachedModels)); } catch (e) {}
+      refreshModelDropdown();
+
+      return cachedModels[0] || 'gemini-3.8-flash';
+    }
+
+    function createStreamingBubble() {
+      const div = document.createElement('div');
+      div.className = 'flex items-start gap-3 msg-enter';
+      div.innerHTML = `
+        <div class="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs shrink-0 mt-0.5">✦</div>
+        <div class="ai-stream-body flex-1 max-w-[92%] sm:max-w-[88%] space-y-1 chat-prose text-slate-400">생각하는 중...</div>
+      `;
+      chatMessagesEl.appendChild(div);
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+      return div.querySelector('.ai-stream-body');
+    }
+
+    async function fetchWithTimeout(url, options, timeoutMs = 60000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } catch (e) {
+        if (e.name === 'AbortError') throw new Error('응답 시간이 초과되었어요(60초). 다시 시도해 주세요.');
+        throw e;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function callGeminiAPIStreaming(userText, imgObj, onChunk, onStatus) {
+      const subjectNote = chatSubject !== '전체' ? `[현재 선택 과목: ${chatSubject}]\n` : '';
+      const userParts = [];
+      if (imgObj) {
+        userParts.push({ inlineData: { mimeType: imgObj.mimeType, data: imgObj.base64 } });
+      }
+      userParts.push({ text: subjectNote + (userText || '첨부한 사진의 문제를 정확하게 풀어주고 설명해 줘.') });
+
+      const contents = [...chatHistory.slice(-8), { role: 'user', parts: userParts }];
+      if (cachedModels.length === 0) {
+        try { await discoverWorkingModel(geminiApiKey, geminiModel); } catch (e) {}
+      }
+      const baseList = geminiModel && geminiModel !== 'auto'
+        ? [geminiModel, ...cachedModels, 'gemini-3.8-flash', 'gemini-flash-latest']
+        : [...cachedModels, 'gemini-3.8-flash', 'gemini-flash-latest'];
+      const uniqueModels = [...new Set(baseList)].slice(0, 5);
+
+      let lastErr = null;
+      for (const mName of uniqueModels) {
+        if (onStatus) onStatus(`답변 생성 중... (${mName})`);
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+        const isGemma = /^gemma/i.test(mName);
+
+        const configs = isGemma
+          ? [{ temperature: 0.3, maxOutputTokens: 1500 }]
+          : [
+              { temperature: 0.3, maxOutputTokens: 1500, thinkingConfig: { thinkingLevel: 'minimal' } },
+              { temperature: 0.3, maxOutputTokens: 1500, thinkingConfig: { thinkingBudget: 0 } },
+              { temperature: 0.3, maxOutputTokens: 1500 }
+            ];
+
+        for (const genCfg of configs) {
+          const bodyObj = isGemma
+            ? {
+                contents: [
+                  { role: 'user', parts: [{ text: EXAM_SYSTEM_PROMPT + '\n\n질문: ' + subjectNote + (userText || '') }] }
+                ],
+                generationConfig: genCfg
+              }
+            : {
+                systemInstruction: { parts: [{ text: EXAM_SYSTEM_PROMPT }] },
+                contents,
+                generationConfig: genCfg
+              };
+
+          let res;
+          try {
+            res = await fetchWithTimeout(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(bodyObj)
+            }, 60000);
+          } catch (netErr) {
+            lastErr = netErr;
+            break; // try next model cleanly
+          }
+
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            const parts = data?.candidates?.[0]?.content?.parts || [];
+            const visibleParts = parts.filter(p => !p.thought && typeof p.text === 'string');
+            const replyText = (visibleParts.length ? visibleParts : parts).map(p => p.text || '').join('').trim();
+            if (replyText) {
+              if (geminiModel === 'auto' || geminiModel !== mName) {
+                geminiModel = mName;
+                try { localStorage.setItem('mid2_gemini_model', mName); } catch (e) {}
+              }
+              chatHistory.push({ role: 'user', parts: [{ text: subjectNote + (userText || '[사진 문제 질문]') }] });
+              chatHistory.push({ role: 'model', parts: [{ text: replyText }] });
+              onChunk(replyText);
+              return replyText;
+            }
+            lastErr = new Error('AI 응답이 비어 있습니다.');
+            continue;
+          }
+
+          const errText = data?.error?.message || `HTTP ${res.status}`;
+          lastErr = new Error(errText);
+          if (res.status === 400 && /thinking/i.test(errText)) continue;
+          if (res.status === 403 || /API_KEY_INVALID|API key not valid/i.test(errText)) {
+            throw lastErr;
+          }
+          break;
+        }
+      }
+      throw lastErr || new Error('AI 서버에 연결하지 못했습니다.');
+    }
+
+    async function handleAsk(rawText) {
+      if (isGenerating) return;
+      const text = rawText.trim();
+      const attached = pendingImage;
+      if (!text && !attached) return;
+
+      appendUserMessage(text, attached ? attached.dataUrl : null);
+      chatInputEl.value = '';
+      clearPendingImage();
+
+      // If Gemini API Key is connected -> use real Gemini AI with instant streaming!
+      if (geminiApiKey) {
+        isGenerating = true;
+        const bodyEl = createStreamingBubble();
+        let sec = 0;
+        let curStatus = '답변 생성 중...';
+        const secTimer = setInterval(() => {
+          sec++;
+          if (bodyEl.classList.contains('text-slate-400')) {
+            bodyEl.textContent = `${curStatus} (${sec}초)`;
+          }
+        }, 1000);
+        try {
+          await callGeminiAPIStreaming(
+            text,
+            attached,
+            (partial) => {
+              clearInterval(secTimer);
+              bodyEl.classList.remove('text-slate-400');
+              bodyEl.innerHTML = renderMarkdownSafe(partial);
+              chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+            },
+            (statusText) => {
+              curStatus = statusText;
+              bodyEl.textContent = sec > 0 ? `${curStatus} (${sec}초)` : curStatus;
+            }
+          );
+        } catch (err) {
+          clearInterval(secTimer);
+          const errMsg = err?.message || '연결 오류';
+          const isBusy = /high demand|overloaded|503|429|resource_exhausted|quota/i.test(errMsg);
+          bodyEl.classList.remove('text-slate-400');
+          const safeQ = text.replace(/"/g, '&quot;');
+          if (isBusy) {
+            bodyEl.innerHTML = renderMarkdownSafe(`지금 구글 AI 서버에 접속자가 일시적으로 몰려서 답변이 지연되고 있어요. (잠시 후 다시 누르면 바로 답해줘요!)`) +
+              `<div class="pt-2"><button type="button" data-quick="${safeQ}" class="quick-q-btn px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition">🔄 바로 다시 질문하기</button></div>`;
+          } else {
+            bodyEl.innerHTML = renderMarkdownSafe(`**AI 연결 오류가 발생했어요:** \`${errMsg}\`\n\n상단의 **AI 연결됨** 버튼을 눌러 API 키나 모델을 확인해 주세요.`);
+          }
+        } finally {
+          isGenerating = false;
+        }
+        return;
+      }
+
+      // Offline fallback mode when no API key is entered yet
+      if (attached && !text) {
+        appendAiMarkdownMessage('문제 사진 풀이는 **Gemini AI 연결** 후 사용할 수 있어요! 오른쪽 위 **AI 연결** 버튼을 눌러 무료 API 키를 입력해 주세요.');
+        return;
+      }
+
+      const solved = tryAutoSolveInChat(text);
+      if (solved) {
+        const related = searchKB(text, solved.subject).slice(0, 2);
+        appendTutorCard(solved, related);
+        return;
+      }
+
+      let matches = searchKB(text, chatSubject);
+      if (matches.length === 0 && chatSubject !== '전체') {
+        matches = searchKB(text, '전체');
+      }
+
+      if (matches.length > 0) {
+        appendTutorCard(matches[0].item, matches.slice(1));
+      } else {
+        appendFallbackMessage(text);
+      }
+    }
+
+    // =========================================================================
+    // 6. INTERACTIVE STEP-BY-STEP SOLVERS (수학 · 과학 7종)
+    // =========================================================================
+    function renderSolver() {
+      const container = document.getElementById('solver-body');
+
+      if (activeSolver === 'pythagoras') {
+        container.innerHTML = `
+          <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-900">피타고라스 정리 & 삼각형 판별</h3>
+            <div class="flex gap-2 text-xs">
+              <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="py-mode" value="hyp" checked> 빗변 c 구하기</label>
+              <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="py-mode" value="leg"> 다른 변 b 구하기</label>
+              <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="py-mode" value="classify"> 예각·직각·둔각 판별</label>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1" id="py-l1">변 a</label>
+                <input id="py-a" type="number" step="any" value="5" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1" id="py-l2">변 b</label>
+                <input id="py-b" type="number" step="any" value="12" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+              <div id="py-c-wrap" class="hidden">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">가장 긴 변 c</label>
+                <input id="py-c" type="number" step="any" value="13" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+            </div>
+            <button type="button" id="btn-calc-py" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg">풀이 계산하기</button>
+          </div>
+          <div id="py-result" class="bg-white p-4 rounded-xl border border-slate-200 space-y-2.5 text-sm"></div>
+        `;
+        const calcPy = () => {
+          const mode = document.querySelector('input[name="py-mode"]:checked').value;
+          const a = parseFloat(document.getElementById('py-a').value);
+          const b = parseFloat(document.getElementById('py-b').value);
+          const cIn = parseFloat(document.getElementById('py-c').value);
+          const res = document.getElementById('py-result');
+
+          document.getElementById('py-c-wrap').classList.toggle('hidden', mode !== 'classify');
+          document.getElementById('py-l1').textContent = mode === 'leg' ? '빗변 c' : '변 a';
+          document.getElementById('py-l2').textContent = mode === 'leg' ? '알고 있는 변 a' : '변 b';
+
+          if (mode === 'hyp') {
+            if (!(a > 0 && b > 0)) { res.innerHTML = '<p class="text-rose-600 text-xs">양수를 입력해 주세요.</p>'; return; }
+            const c2 = +(a * a + b * b).toFixed(4);
+            const c = Math.sqrt(c2);
+            const cStr = Number.isInteger(c) ? `${c}` : `√${c2} (≈ ${c.toFixed(2)})`;
+            res.innerHTML = `
+              <svg viewBox="0 0 220 130" class="w-full max-w-[220px] mx-auto">
+                <polygon points="35,105 185,105 35,25" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/>
+                <rect x="35" y="93" width="12" height="12" fill="none" stroke="#4f46e5" stroke-width="1.5"/>
+                <text x="15" y="70" font-size="12" fill="#1e293b" font-weight="700">${a}</text>
+                <text x="105" y="122" font-size="12" fill="#1e293b" font-weight="700">${b}</text>
+                <text x="120" y="58" font-size="12" fill="#4f46e5" font-weight="700">c = ${cStr}</text>
+              </svg>
+              <div class="p-3 bg-indigo-50 rounded-lg text-indigo-900 font-bold text-center">빗변 c = ${cStr}</div>
+              <ol class="text-xs text-slate-700 space-y-1 list-decimal list-inside">
+                <li>공식: c² = a² + b²</li>
+                <li>대입: c² = ${a}² + ${b}² = ${+(a*a).toFixed(2)} + ${+(b*b).toFixed(2)} = ${c2}</li>
+                <li>따라서 c = ${cStr}</li>
+              </ol>
+            `;
+          } else if (mode === 'leg') {
+            const hyp = a, leg = b;
+            if (!(hyp > 0 && leg > 0 && hyp > leg)) { res.innerHTML = '<p class="text-rose-600 text-xs">빗변 c는 다른 변 a보다 커야 합니다.</p>'; return; }
+            const x2 = +(hyp * hyp - leg * leg).toFixed(4);
+            const x = Math.sqrt(x2);
+            const xStr = Number.isInteger(x) ? `${x}` : `√${x2} (≈ ${x.toFixed(2)})`;
+            res.innerHTML = `
+              <div class="p-3 bg-indigo-50 rounded-lg text-indigo-900 font-bold text-center">나머지 변 b = ${xStr}</div>
+              <ol class="text-xs text-slate-700 space-y-1 list-decimal list-inside">
+                <li>공식: b² = c² - a²</li>
+                <li>대입: b² = ${hyp}² - ${leg}² = ${+(hyp*hyp).toFixed(2)} - ${+(leg*leg).toFixed(2)} = ${x2}</li>
+                <li>따라서 b = ${xStr}</li>
+              </ol>
+            `;
+          } else {
+            if (!(a > 0 && b > 0 && cIn > 0)) { res.innerHTML = '<p class="text-rose-600 text-xs">세 변에 양수를 입력해 주세요.</p>'; return; }
+            const sorted = [a, b, cIn].sort((x, y) => x - y);
+            const [s1, s2, s3] = sorted;
+            if (s1 + s2 <= s3) {
+              res.innerHTML = `<div class="p-3 bg-rose-50 text-rose-700 rounded-lg text-xs font-bold">삼각형이 만들어지지 않습니다! (${s1} + ${s2} ≤ ${s3})</div>`;
+              return;
+            }
+            const left = +(s1*s1 + s2*s2).toFixed(4);
+            const right = +(s3*s3).toFixed(4);
+            const type = right < left ? '예각삼각형' : right === left ? '직각삼각형' : '둔각삼각형';
+            const sign = right < left ? '<' : right === left ? '=' : '>';
+            res.innerHTML = `
+              <div class="p-3 bg-indigo-50 rounded-lg text-indigo-900 font-bold text-center">판별 결과: ${type}</div>
+              <ol class="text-xs text-slate-700 space-y-1 list-decimal list-inside">
+                <li>가장 긴 변: c = ${s3} (삼각형 성립: ${s1} + ${s2} > ${s3} ✓)</li>
+                <li>c² = ${right}, a² + b² = ${s1*s1} + ${s2*s2} = ${left}</li>
+                <li>c² ${sign} a² + b² 이므로 <strong>${type}</strong>입니다.</li>
+              </ol>
+            `;
+          }
+        };
+        document.querySelectorAll('input[name="py-mode"]').forEach(r => r.addEventListener('change', calcPy));
+        document.getElementById('btn-calc-py').addEventListener('click', calcPy);
+        calcPy();
+      }
+
+      else if (activeSolver === 'centers') {
+        container.innerHTML = `
+          <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-900">외심(O) · 내심(I) 각도 동시 계산기</h3>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">꼭지각 ∠A의 크기 (1° ~ 179°)</label>
+              <input id="ctr-a" type="number" min="1" max="179" value="64" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+            </div>
+            <button type="button" id="btn-calc-ctr" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg">외심·내심 각도 계산</button>
+          </div>
+          <div id="ctr-result" class="bg-white p-4 rounded-xl border border-slate-200 space-y-2.5 text-sm"></div>
+        `;
+        const calcCtr = () => {
+          const A = parseFloat(document.getElementById('ctr-a').value);
+          const res = document.getElementById('ctr-result');
+          if (!(A > 0 && A < 180)) { res.innerHTML = '<p class="text-rose-600 text-xs">1° ~ 179° 사이의 각도를 입력하세요.</p>'; return; }
+          const boc = +(2 * A).toFixed(2);
+          const bic = +(90 + A / 2).toFixed(2);
+          res.innerHTML = `
+            <div class="grid grid-cols-2 gap-2">
+              <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl text-center">
+                <div class="text-[11px] font-semibold text-blue-700">외심 O (∠BOC = 2∠A)</div>
+                <div class="text-lg font-extrabold text-blue-900 mt-0.5">${boc}°</div>
+              </div>
+              <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
+                <div class="text-[11px] font-semibold text-emerald-700">내심 I (∠BIC = 90°+½∠A)</div>
+                <div class="text-lg font-extrabold text-emerald-900 mt-0.5">${bic}°</div>
+              </div>
+            </div>
+            <ul class="text-xs text-slate-700 space-y-1">
+              <li>• <strong>외심 풀이:</strong> 2 × ${A}° = <strong>${boc}°</strong> (단, ∠A가 90° 이상이면 외심은 삼각형 밖에 위치)</li>
+              <li>• <strong>내심 풀이:</strong> 90° + (${A}° ÷ 2) = 90° + ${A/2}° = <strong>${bic}°</strong></li>
+            </ul>
+          `;
+        };
+        document.getElementById('btn-calc-ctr').addEventListener('click', calcCtr);
+        calcCtr();
+      }
+
+      else if (activeSolver === 'similarity') {
+        container.innerHTML = `
+          <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-900">닮음비 → 둘레 · 넓이 · 부피비 계산기</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">도형 A 길이 (m)</label>
+                <input id="sim-m" type="number" step="any" value="2" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">도형 B 길이 (n)</label>
+                <input id="sim-n" type="number" step="any" value="3" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+            </div>
+            <button type="button" id="btn-calc-sim" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg">비율 계산하기</button>
+          </div>
+          <div id="sim-result" class="bg-white p-4 rounded-xl border border-slate-200 space-y-2 text-sm"></div>
+        `;
+        const calcSim = () => {
+          const m = parseFloat(document.getElementById('sim-m').value);
+          const n = parseFloat(document.getElementById('sim-n').value);
+          const res = document.getElementById('sim-result');
+          if (!(m > 0 && n > 0)) { res.innerHTML = '<p class="text-rose-600 text-xs">양수를 입력하세요.</p>'; return; }
+          const g = Number.isInteger(m) && Number.isInteger(n) ? gcd(m, n) : 1;
+          const sm = +(m / g).toFixed(3), sn = +(n / g).toFixed(3);
+          res.innerHTML = `
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                <div class="text-[11px] text-slate-500">닮음비 (둘레)</div>
+                <div class="text-sm font-bold text-slate-900 mt-0.5">${sm} : ${sn}</div>
+              </div>
+              <div class="p-2.5 bg-indigo-50 border border-indigo-200 rounded-xl">
+                <div class="text-[11px] text-indigo-600">넓이의 비 (m²:n²)</div>
+                <div class="text-sm font-bold text-indigo-900 mt-0.5">${+(sm*sm).toFixed(2)} : ${+(sn*sn).toFixed(2)}</div>
+              </div>
+              <div class="p-2.5 bg-violet-50 border border-violet-200 rounded-xl">
+                <div class="text-[11px] text-violet-600">부피의 비 (m³:n³)</div>
+                <div class="text-sm font-bold text-violet-900 mt-0.5">${+(sm**3).toFixed(2)} : ${+(sn**3).toFixed(2)}</div>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600">도형 A의 넓이가 10cm²라면, 도형 B의 넓이는 <strong>${+(10 * (sn*sn)/(sm*sm)).toFixed(2)}cm²</strong>가 됩니다.</p>
+          `;
+        };
+        document.getElementById('btn-calc-sim').addEventListener('click', calcSim);
+        calcSim();
+      }
+
+      else if (activeSolver === 'probability') {
+        container.innerHTML = `
+          <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-900">경우의 수 · 대표 뽑기 · 여사건 확률</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">전체 학생 수 n명</label>
+                <input id="prob-n" type="number" min="2" max="20" value="5" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">사건 확률 분수 (예: 1/4)</label>
+                <input id="prob-f" type="text" value="1/4" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+            </div>
+            <button type="button" id="btn-calc-prob" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg">경우의 수 · 여사건 계산</button>
+          </div>
+          <div id="prob-result" class="bg-white p-4 rounded-xl border border-slate-200 space-y-2 text-sm"></div>
+        `;
+        const calcProb = () => {
+          const n = parseInt(document.getElementById('prob-n').value, 10);
+          const fStr = document.getElementById('prob-f').value.trim();
+          const res = document.getElementById('prob-result');
+          if (!(n >= 2 && n <= 20)) { res.innerHTML = '<p class="text-rose-600 text-xs">n은 2~20 사이 정수로 입력하세요.</p>'; return; }
+          const diff2 = n * (n - 1);
+          const same2 = (n * (n - 1)) / 2;
+          const same3 = n >= 3 ? (n * (n - 1) * (n - 2)) / 6 : 0;
+
+          let compText = '형식을 분수(예: 1/4)로 입력하면 여사건(1-p)을 계산합니다.';
+          const m = fStr.match(/^(\d+)\s*\/\s*(\d+)$/);
+          if (m) {
+            const num = parseInt(m[1], 10), den = parseInt(m[2], 10);
+            if (den > 0 && num <= den) {
+              const cNum = den - num;
+              const g = gcd(cNum, den);
+              compText = `사건 확률 p = ${num}/${den} → 여사건 (1 - p) = <strong>${cNum / g}/${den / g}</strong> (${((cNum / den) * 100).toFixed(1)}%)`;
+            }
+          }
+
+          res.innerHTML = `
+            <ul class="text-xs text-slate-700 space-y-1.5">
+              <li>• <strong>반장·부반장(자격 다름) 2명:</strong> ${n} × ${n-1} = <strong>${diff2}가지</strong></li>
+              <li>• <strong>대표(자격 같음) 2명:</strong> (${n} × ${n-1}) ÷ 2 = <strong>${same2}가지</strong></li>
+              ${n >= 3 ? `<li>• <strong>대표(자격 같음) 3명:</strong> (${n}×${n-1}×${n-2}) ÷ 6 = <strong>${same3}가지</strong></li>` : ''}
+            </ul>
+            <div class="p-2.5 bg-indigo-50 border border-indigo-200 rounded-lg text-xs text-indigo-900">${compText}</div>
+          `;
+        };
+        document.getElementById('btn-calc-prob').addEventListener('click', calcProb);
+        calcProb();
+      }
+
+      else if (activeSolver === 'ohm') {
+        container.innerHTML = `
+          <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-900">옴의 법칙 & 직렬/병렬 합성 저항</h3>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">전압 V (V)</label>
+                <input id="ohm-v" type="number" step="any" value="12" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">저항 R₁ (Ω)</label>
+                <input id="ohm-r1" type="number" step="any" value="6" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">저항 R₂ (Ω)</label>
+                <input id="ohm-r2" type="number" step="any" value="3" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+            </div>
+            <button type="button" id="btn-calc-ohm" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg">직렬·병렬 동시 계산</button>
+          </div>
+          <div id="ohm-result" class="bg-white p-4 rounded-xl border border-slate-200 space-y-2.5 text-sm"></div>
+        `;
+        const calcOhm = () => {
+          const V = parseFloat(document.getElementById('ohm-v').value);
+          const r1 = parseFloat(document.getElementById('ohm-r1').value);
+          const r2 = parseFloat(document.getElementById('ohm-r2').value);
+          const res = document.getElementById('ohm-result');
+          if (!(V >= 0 && r1 > 0 && r2 > 0)) { res.innerHTML = '<p class="text-rose-600 text-xs">전압은 0 이상, 저항은 양수로 입력하세요.</p>'; return; }
+          const rSer = +(r1 + r2).toFixed(3);
+          const iSer = +(V / rSer).toFixed(3);
+          const v1Ser = +(iSer * r1).toFixed(2), v2Ser = +(iSer * r2).toFixed(2);
+
+          const rPar = +((r1 * r2) / (r1 + r2)).toFixed(3);
+          const iPar = +(V / rPar).toFixed(3);
+          const i1Par = +(V / r1).toFixed(3), i2Par = +(V / r2).toFixed(3);
+
+          res.innerHTML = `
+            <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs space-y-1">
+              <div class="font-bold text-blue-900">① 직렬 연결</div>
+              <div>전체 저항: ${r1} + ${r2} = <strong>${rSer} Ω</strong> / 전체 전류: <strong>${iSer} A</strong></div>
+              <div>전압 분배: V₁ = ${v1Ser}V, V₂ = ${v2Ser}V (합 = ${V}V)</div>
+            </div>
+            <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs space-y-1">
+              <div class="font-bold text-emerald-900">② 병렬 연결</div>
+              <div>전체 저항: (${r1}×${r2})÷(${r1}+${r2}) = <strong>${rPar} Ω</strong> / 전체 전류: <strong>${iPar} A</strong></div>
+              <div>전류 분배: I₁ = ${i1Par}A, I₂ = ${i2Par}A (각 저항 전압 = ${V}V 동일)</div>
+            </div>
+          `;
+        };
+        document.getElementById('btn-calc-ohm').addEventListener('click', calcOhm);
+        calcOhm();
+      }
+
+      else if (activeSolver === 'star') {
+        container.innerHTML = `
+          <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-900">연주시차 · 거리(pc/광년) · 별의 등급 비교</h3>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">연주시차 p (″)</label>
+                <input id="star-p" type="number" step="any" value="0.2" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">겉보기 등급 m</label>
+                <input id="star-m" type="number" step="any" value="1" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">절대 등급 M</label>
+                <input id="star-M" type="number" step="any" value="4" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+            </div>
+            <button type="button" id="btn-calc-star" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg">별 거리·등급 분석</button>
+          </div>
+          <div id="star-result" class="bg-white p-4 rounded-xl border border-slate-200 space-y-2 text-sm"></div>
+        `;
+        const calcStar = () => {
+          const p = parseFloat(document.getElementById('star-p').value);
+          const m = parseFloat(document.getElementById('star-m').value);
+          const M = parseFloat(document.getElementById('star-M').value);
+          const res = document.getElementById('star-result');
+          if (!(p > 0)) { res.innerHTML = '<p class="text-rose-600 text-xs">연주시차 p는 0보다 커야 합니다.</p>'; return; }
+          const d = +(1 / p).toFixed(3);
+          const ly = +(d * 3.26).toFixed(2);
+          const diff = +(m - M).toFixed(2);
+          const pos = diff < 0 ? '10pc보다 가까운 별' : diff === 0 ? '정확히 10pc 거리의 별' : '10pc보다 먼 별';
+          const bright = Math.pow(2.512, Math.abs(diff)).toFixed(1);
+          res.innerHTML = `
+            <div class="p-3 bg-indigo-50 border border-indigo-200 rounded-xl text-xs space-y-1">
+              <div class="font-bold text-indigo-900">① 연주시차 → 별까지의 거리</div>
+              <div>d = 1 ÷ ${p}″ = <strong>${d} pc</strong> (약 <strong>${ly} 광년</strong>)</div>
+            </div>
+            <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs space-y-1">
+              <div class="font-bold text-amber-900">② 겉보기(m) vs 절대(M) 등급 판별</div>
+              <div>m - M = ${m} - (${M}) = <strong>${diff}</strong> → <strong>${pos}</strong></div>
+              <div>두 등급(${Math.abs(diff)}등급 차)의 밝기 비 ≈ <strong>${bright}배</strong></div>
+            </div>
+          `;
+        };
+        document.getElementById('btn-calc-star').addEventListener('click', calcStar);
+        calcStar();
+      }
+
+      else if (activeSolver === 'nutrient') {
+        container.innerHTML = `
+          <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-900">3대 영양소 열량 계산기 & 검출 시약표</h3>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">탄수화물 (g)</label>
+                <input id="nut-c" type="number" min="0" value="50" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">단백질 (g)</label>
+                <input id="nut-p" type="number" min="0" value="20" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">지방 (g)</label>
+                <input id="nut-f" type="number" min="0" value="10" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg" />
+              </div>
+            </div>
+            <button type="button" id="btn-calc-nut" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg">총 열량 계산</button>
+          </div>
+          <div id="nut-result" class="bg-white p-4 rounded-xl border border-slate-200 space-y-2.5 text-sm"></div>
+        `;
+        const calcNut = () => {
+          const c = Math.max(0, parseFloat(document.getElementById('nut-c').value) || 0);
+          const p = Math.max(0, parseFloat(document.getElementById('nut-p').value) || 0);
+          const f = Math.max(0, parseFloat(document.getElementById('nut-f').value) || 0);
+          const total = +(c * 4 + p * 4 + f * 9).toFixed(1);
+          document.getElementById('nut-result').innerHTML = `
+            <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
+              <div class="text-xs text-emerald-700 font-semibold">총 열량 (탄×4 + 단×4 + 지×9)</div>
+              <div class="text-xl font-extrabold text-emerald-900">${total} kcal</div>
+              <div class="text-[11px] text-emerald-800 mt-0.5">탄수화물 ${c*4} + 단백질 ${p*4} + 지방 ${f*9} kcal</div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+              <div class="p-2 bg-slate-50 rounded-lg border border-slate-200"><strong>녹말:</strong> 아이오딘 → 청람색</div>
+              <div class="p-2 bg-slate-50 rounded-lg border border-slate-200"><strong>포도당:</strong> 베네딕트(가열) → 황적색</div>
+              <div class="p-2 bg-slate-50 rounded-lg border border-slate-200"><strong>단백질:</strong> 뷰렛 → 보라색</div>
+              <div class="p-2 bg-slate-50 rounded-lg border border-slate-200"><strong>지방:</strong> 수단 III → 선홍색</div>
+            </div>
+          `;
+        };
+        document.getElementById('btn-calc-nut').addEventListener('click', calcNut);
+        calcNut();
+      }
+    }
+
+    // =========================================================================
+    // 7. CONCEPT DICTIONARY UI LOGIC
+    // =========================================================================
+    function renderDict() {
+      const q = document.getElementById('dict-search').value.trim().toLowerCase();
+      let list = KB.filter(item => {
+        if (dictSubject !== '전체' && item.subject !== dictSubject) return false;
+        if (showBookmarksOnly && !bookmarks.includes(item.id)) return false;
+        if (q) {
+          const hay = (item.subject + ' ' + item.unit + ' ' + item.title + ' ' + item.answer + ' ' + item.keywords.join(' ') + ' ' + item.keyPoints.join(' ')).toLowerCase();
+          return hay.includes(q);
+        }
+        return true;
+      });
+
+      document.getElementById('dict-count-label').textContent = `표시 중인 개념 ${list.length}개 / 전체 ${KB.length}개`;
+      const container = document.getElementById('dict-list');
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
+            ${showBookmarksOnly ? '저장된 암기노트가 아직 없어요. 개념 카드의 ☆ 버튼을 눌러 저장해 보세요!' : '검색 결과가 없습니다. 다른 키워드로 검색해 보세요.'}
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(item => {
+        const meta = SUBJECT_META[item.subject];
+        const isBm = bookmarks.includes(item.id);
+        return `
+          <article class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col gap-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${meta.badge}">${item.subject}</span>
+                <span class="text-[11px] text-slate-500">${item.unit}</span>
+              </div>
+              <button type="button" data-bm="${item.id}" class="bm-btn text-xs px-2 py-1 rounded-lg border shrink-0 transition ${isBm ? 'bg-amber-50 border-amber-300 text-amber-700 font-semibold' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}">
+                ${isBm ? '⭐ 저장됨' : '☆ 저장'}
+              </button>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">${item.title}</h3>
+            <p class="text-xs text-slate-700 leading-relaxed">${formatBold(item.answer, clozeMode)}</p>
+            <ul class="space-y-1 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+              ${item.keyPoints.map(kp => `<li class="text-xs text-slate-700 leading-relaxed flex gap-1.5"><span class="text-indigo-500 font-bold">•</span><span>${formatBold(kp, clozeMode)}</span></li>`).join('')}
+            </ul>
+            <div class="bg-amber-50/80 border border-amber-200/80 rounded-xl px-2.5 py-1.5 text-[11px] text-amber-900">
+              <strong>⚠️ 함정 주의:</strong> ${formatBold(item.trap, clozeMode)}
+            </div>
+            <div class="pt-1 mt-auto flex justify-end">
+              <button type="button" data-ask-from-dict="${item.title.replace(/"/g, '&quot;')}" class="ask-dict-btn text-xs font-semibold text-indigo-600 hover:text-indigo-800">
+                💬 질문창에서 자세히 보기 →
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. TAB SWITCHING & EVENT DELEGATION
+    // =========================================================================
+    function switchTab(tab) {
+      activeTab = tab;
+      document.getElementById('view-chat').classList.toggle('hidden', tab !== 'chat');
+      document.getElementById('view-solver').classList.toggle('hidden', tab !== 'solver');
+      document.getElementById('view-dict').classList.toggle('hidden', tab !== 'dict');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = 'tab-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ' +
+          (active ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900');
+      });
+
+      if (tab === 'solver') renderSolver();
+      if (tab === 'dict') renderDict();
+    }
+
+    // Header tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Chat subject pills
+    document.getElementById('chat-subject-bar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.subj-pill');
+      if (!btn) return;
+      chatSubject = btn.dataset.subj;
+      document.querySelectorAll('.subj-pill').forEach(p => {
+        const active = p.dataset.subj === chatSubject;
+        p.className = 'subj-pill px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition ' +
+          (active ? 'bg-indigo-600 text-white' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50');
+      });
+      renderQuickPrompts();
+    });
+
+    // Chat form submit (mobile IME & tap safe)
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleAsk(chatInputEl.value);
+    });
+    document.getElementById('btn-send-chat').addEventListener('click', (e) => {
+      e.preventDefault();
+      handleAsk(chatInputEl.value);
+    });
+
+    // Clear chat
+    document.getElementById('btn-clear-chat').addEventListener('click', () => {
+      appendWelcomeMessage();
+      showToast('대화를 초기화했어요.');
+    });
+
+    // Quick prompt & chat button delegation
+    document.getElementById('quick-prompts').addEventListener('click', (e) => {
+      const btn = e.target.closest('.quick-q-btn');
+      if (btn) handleAsk(btn.dataset.quick);
+    });
+
+    chatMessagesEl.addEventListener('click', (e) => {
+      const quickBtn = e.target.closest('.quick-q-btn');
+      if (quickBtn) { handleAsk(quickBtn.dataset.quick); return; }
+      const tabBtn = e.target.closest('.goto-tab-btn');
+      if (tabBtn) { switchTab(tabBtn.dataset.gotoTab); return; }
+      const bmBtn = e.target.closest('.bm-btn');
+      if (bmBtn) toggleBookmark(bmBtn.dataset.bm, bmBtn);
+    });
+
+    // Solver tabs
+    document.getElementById('solver-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.solver-tab');
+      if (!btn) return;
+      activeSolver = btn.dataset.solver;
+      document.querySelectorAll('.solver-tab').forEach(t => {
+        const active = t.dataset.solver === activeSolver;
+        t.className = 'solver-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition ' +
+          (active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200');
+      });
+      renderSolver();
+    });
+
+    // Dict controls
+    document.getElementById('dict-search').addEventListener('input', renderDict);
+    document.getElementById('dict-subject-bar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.dsubj-pill');
+      if (!btn) return;
+      dictSubject = btn.dataset.dsubj;
+      document.querySelectorAll('.dsubj-pill').forEach(p => {
+        const active = p.dataset.dsubj === dictSubject;
+        p.className = 'dsubj-pill px-3 py-1 rounded-full text-xs font-semibold shrink-0 transition ' +
+          (active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700');
+      });
+      renderDict();
+    });
+
+    document.getElementById('btn-toggle-bookmarks').addEventListener('click', (e) => {
+      showBookmarksOnly = !showBookmarksOnly;
+      e.currentTarget.classList.toggle('bg-amber-100', showBookmarksOnly);
+      e.currentTarget.classList.toggle('border-amber-400', showBookmarksOnly);
+      renderDict();
+    });
+
+    document.getElementById('btn-toggle-cloze').addEventListener('click', (e) => {
+      clozeMode = !clozeMode;
+      e.currentTarget.classList.toggle('bg-indigo-100', clozeMode);
+      e.currentTarget.classList.toggle('border-indigo-400', clozeMode);
+      e.currentTarget.textContent = clozeMode ? '👀 핵심어 모두 보기' : '🙈 핵심어 가리기';
+      renderDict();
+      if (clozeMode) showToast('검은 박스를 누르면 숨겨진 핵심어가 나타나요!');
+    });
+
+    document.getElementById('dict-list').addEventListener('click', (e) => {
+      const cloze = e.target.closest('.cloze-hidden');
+      if (cloze) { cloze.classList.toggle('revealed'); return; }
+      const bmBtn = e.target.closest('.bm-btn');
+      if (bmBtn) { toggleBookmark(bmBtn.dataset.bm); renderDict(); return; }
+      const askBtn = e.target.closest('.ask-dict-btn');
+      if (askBtn) {
+        switchTab('chat');
+        handleAsk(askBtn.dataset.askFromDict);
+      }
+    });
+
+    function toggleBookmark(id, btnEl) {
+      const idx = bookmarks.indexOf(id);
+      if (idx >= 0) {
+        bookmarks.splice(idx, 1);
+        showToast('암기노트에서 제거했어요.');
+      } else {
+        bookmarks.push(id);
+        showToast('⭐ 내 암기노트에 저장했어요!');
+      }
+      saveBookmarks();
+      if (btnEl) {
+        const saved = bookmarks.includes(id);
+        btnEl.textContent = saved ? '⭐ 저장됨' : '☆ 암기노트';
+        btnEl.className = 'bm-btn text-xs px-2 py-1 rounded-lg border transition ' +
+          (saved ? 'bg-amber-50 border-amber-300 text-amber-700 font-semibold' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50');
+      }
+    }
+
+    // Image attachment handlers
+    const imgInputEl = document.getElementById('chat-img-input');
+    const imgPreviewBar = document.getElementById('img-preview-bar');
+    const imgPreviewThumb = document.getElementById('img-preview-thumb');
+
+    function clearPendingImage() {
+      pendingImage = null;
+      imgInputEl.value = '';
+      imgPreviewBar.classList.add('hidden');
+      imgPreviewThumb.src = '';
+    }
+
+    document.getElementById('btn-attach-img').addEventListener('click', () => {
+      if (!geminiApiKey) {
+        showToast('사진 질문은 오른쪽 위 [AI 연결] 후 사용할 수 있어요!');
+        openApiModal();
+        return;
+      }
+      imgInputEl.click();
+    });
+
+    document.getElementById('btn-remove-img').addEventListener('click', clearPendingImage);
+
+    imgInputEl.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        const base64 = dataUrl.split(',')[1];
+        pendingImage = { mimeType: file.type || 'image/jpeg', base64, dataUrl };
+        imgPreviewThumb.src = dataUrl;
+        imgPreviewBar.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // API Modal handlers
+    const apiModal = document.getElementById('api-modal');
+    const apiKeyInput = document.getElementById('api-key-input');
+    const apiModelSelect = document.getElementById('api-model-select');
+    const apiTestMsg = document.getElementById('api-test-msg');
+
+    function openApiModal() {
+      refreshModelDropdown();
+      apiKeyInput.value = geminiApiKey;
+      apiModelSelect.value = geminiModel;
+      apiTestMsg.classList.add('hidden');
+      apiModal.classList.remove('hidden');
+    }
+
+    function closeApiModal() {
+      apiModal.classList.add('hidden');
+    }
+
+    document.getElementById('btn-open-api-modal').addEventListener('click', openApiModal);
+    document.getElementById('btn-close-api-modal').addEventListener('click', closeApiModal);
+    document.getElementById('btn-cancel-api').addEventListener('click', closeApiModal);
+    apiModal.addEventListener('click', (e) => { if (e.target === apiModal) closeApiModal(); });
+
+    chatMessagesEl.addEventListener('click', (e) => {
+      if (e.target.closest('#btn-welcome-connect')) openApiModal();
+    });
+
+    document.getElementById('btn-toggle-key-vis').addEventListener('click', (e) => {
+      const isPwd = apiKeyInput.type === 'password';
+      apiKeyInput.type = isPwd ? 'text' : 'password';
+      e.currentTarget.textContent = isPwd ? '숨기기' : '보기';
+    });
+
+    document.getElementById('btn-delete-api-key').addEventListener('click', () => {
+      geminiApiKey = '';
+      apiKeyInput.value = '';
+      try { localStorage.removeItem('mid2_gemini_api_key'); } catch (e) {}
+      refreshModelDropdown();
+    updateApiStatusUI();
+      appendWelcomeMessage();
+      showToast('API 키를 삭제했어요.');
+      closeApiModal();
+    });
+
+    document.getElementById('btn-save-api-key').addEventListener('click', async () => {
+      const key = cleanApiKey(apiKeyInput.value);
+      const selectedModel = apiModelSelect.value;
+      if (!key) {
+        apiTestMsg.textContent = 'API 키를 입력해 주세요.';
+        apiTestMsg.className = 'text-xs px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200';
+        return;
+      }
+      apiTestMsg.textContent = 'Gemini AI 연결을 확인하고 있어요...';
+      apiTestMsg.className = 'text-xs px-3 py-2 rounded-xl bg-slate-100 text-slate-700';
+
+      try {
+        // Fast 1-step key check & model auto-selection (under 1 second, no slow test generation)
+        const resolvedModel = await discoverWorkingModel(key, selectedModel);
+
+        geminiApiKey = key;
+        geminiModel = resolvedModel;
+        try {
+          localStorage.setItem('mid2_gemini_api_key', geminiApiKey);
+          localStorage.setItem('mid2_gemini_model', geminiModel);
+        } catch (e) {}
+        updateApiStatusUI();
+        appendWelcomeMessage();
+        showToast(`Gemini AI 연결 완료! (${resolvedModel})`);
+        closeApiModal();
+      } catch (err) {
+        const rawMsg = err?.message || '';
+        const isNetworkBlocked = /failed to fetch|networkerror|load failed|cors/i.test(rawMsg);
+        if (isNetworkBlocked) {
+          apiTestMsg.innerHTML = '<strong>미리보기 화면에서는 외부 AI 서버 연결이 차단되어 있어요.</strong><br/>이 HTML 파일을 다운로드해 <strong>크롬·사파리</strong>로 열거나 <strong>GitHub Pages</strong>에 올린 주소에서 API 키를 입력하면 바로 연결됩니다!';
+        } else {
+          apiTestMsg.textContent = '연결 실패: ' + (rawMsg || '키를 다시 확인해 주세요.');
+        }
+        apiTestMsg.className = 'text-xs px-3 py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 leading-relaxed';
+      }
+    });
+
+    // Initial render
+    saveBookmarks();
+    updateApiStatusUI();
+    renderQuickPrompts();
+    appendWelcomeMessage();
+  </script>
+</body>
+</html>
